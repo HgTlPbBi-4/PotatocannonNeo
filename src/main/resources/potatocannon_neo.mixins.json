@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "net.hgtlpbbi.potatocannon_neo.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PotatoCannonItemMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

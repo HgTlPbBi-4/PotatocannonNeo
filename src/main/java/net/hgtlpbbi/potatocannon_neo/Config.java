@@ -1,0 +1,108 @@
+package net.hgtlpbbi.potatocannon_neo;
+
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/**
+ * 本模组唯一的配置。所有选项都只在服务端逻辑里用，COMMON 类型即可。
+ * <p>
+ * 监听器不挂在 {@code @EventBusSubscriber} 上，而是在 {@link Potatocannon_neo} 构造里
+ * 显式注册到 mod 总线：{@code @EventBusSubscriber#bus()} 在 NeoForge 21.1 已标记为待删除。
+ */
+public class Config {
+
+    public enum DivisionMode {
+        /** 护甲减免之后再除：三颗全中的最终掉血与"一发满伤"完全相同。 */
+        AFTER_ARMOR,
+        /** 护甲减免之前就除：每颗各自吃一遍护甲，更像真实散弹，但护甲收益更高。 */
+        BEFORE_ARMOR
+    }
+
+    /** split 弹丸横向散布的形状。原版 Create 是等角度的正多边形环。 */
+    public enum SpreadMode {
+        /** 完全保持 Create 原版：角度等分、半径固定，就是那个环。 */
+        KEEP,
+        /** 角度全随机、半径固定 0.1：环被打散成云，圆心依旧是空的。 */
+        RANDOM_ANGLE,
+        /** 角度与半径都随机（半径按 sqrt 取样，面积均匀）：实心圆盘。 */
+        RANDOM_DISC
+    }
+
+    private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
+
+    private static final ModConfigSpec.BooleanValue ENABLED = BUILDER
+        .comment("总开关。关闭后本模组完全不介入任何伤害计算。")
+        .define("enabled", true);
+
+    private static final ModConfigSpec.EnumValue<DivisionMode> DIVISION_MODE = BUILDER
+        .comment("split 弹丸的伤害除法发生在护甲的哪一侧。",
+            "AFTER_ARMOR：护甲之后再除，三颗全中 = 一发满伤，分毫不差。",
+            "BEFORE_ARMOR：护甲之前就除，每颗弹丸单独吃护甲，更接近真实散弹。")
+        .defineEnum("divisionMode", DivisionMode.AFTER_ARMOR);
+
+    private static final ModConfigSpec.BooleanValue RESET_INVULNERABILITY = BUILDER
+        .comment("让同一轮散弹的每一颗都能结算（命中后把无敌帧写成 0）。",
+            "关掉的话只有第一颗吃得到伤害，其余会被 10 tick 受击窗口吞掉。")
+        .define("resetInvulnerability", true);
+
+    private static final ModConfigSpec.BooleanValue NORMALIZE_KNOCKBACK = BUILDER
+        .comment("把散弹的击退也除以 split，避免三颗全中打出 3 倍击退。")
+        .define("normalizeKnockback", true);
+
+    private static final ModConfigSpec.BooleanValue DEBUG = BUILDER
+        .comment("在日志里打印每次散弹命中的原始伤害与拆分后的结果，排查用。")
+        .define("debugLog", false);
+
+    private static final ModConfigSpec.BooleanValue AIM_FROM_EYES = BUILDER
+        .comment("让弹丸从眼睛出膛、方向与准心完全一致（取代早先改 class 常量池的做法）。",
+            "开启时：生成点 = 眼睛 + barrelForwardOffset 格沿视线，方向 = 视线，弹道严格过准心。",
+            "关闭时：退回 Create 原版，枪口右偏 0.75、下偏 0.15，再用 -0.05 的横向修正收敛。")
+        .define("aimFromEyes", true);
+
+    private static final ModConfigSpec.DoubleValue BARREL_FORWARD_OFFSET = BUILDER
+        .comment("出膛点沿视线前伸的距离（格）。0 = 就在眼睛位置。",
+            "调小能减少贴墙开枪时弹丸生成进方块里的情况，代价是看得见弹丸从脸前冒出来。")
+        .defineInRange("barrelForwardOffset", 1.5, 0.0, 4.0);
+
+    private static final ModConfigSpec.EnumValue<SpreadMode> SPREAD_MODE = BUILDER
+        .comment("split 弹丸的横向散布形状（只影响 split > 1 的散弹弹种，普通土豆不受影响）。",
+            "KEEP：完全不接管，保留 Create 原版等角度圆环；此时数据包里的散布值被忽略。",
+            "RANDOM_ANGLE：角度随机、半径固定，环变成云，但圆心仍然打不到。",
+            "RANDOM_DISC：角度与半径都随机，实心圆盘，散布最像散弹。")
+        .defineEnum("spreadMode", SpreadMode.RANDOM_DISC);
+
+    private static final ModConfigSpec.DoubleValue DEFAULT_SPREAD_DEGREES = BUILDER
+        .comment("弹种文件里没有 \"spread\" 字段时使用的兜底散布半角，单位是度。",
+            "2.7 度 = Create 原版写死的那个 0.1 横向速度（在 velocity_multiplier = 1.05 下）。",
+            "0 = 没写 spread 的弹种默认完全不散。",
+            "按弹种覆盖请直接在弹种 json 里加 \"spread\": 角度，见 data/<命名空间>/create/potato_projectile/type/。")
+        .defineInRange("defaultSpreadDegrees", 2.7, 0.0, 45.0);
+
+    static final ModConfigSpec SPEC = BUILDER.build();
+
+    public static boolean enabled = true;
+    public static DivisionMode divisionMode = DivisionMode.AFTER_ARMOR;
+    public static boolean resetInvulnerability = true;
+    public static boolean normalizeKnockback = true;
+    public static boolean debug = false;
+    public static boolean aimFromEyes = true;
+    public static double barrelForwardOffset = 1.5;
+    public static SpreadMode spreadMode = SpreadMode.RANDOM_DISC;
+    public static double defaultSpreadDegrees = 2.7;
+
+    public static void onLoad(final ModConfigEvent event) {
+        // ModConfigEvent 对每个模组的每份配置都会触发，只处理属于我们自己的那份
+        if (event.getConfig().getSpec() != SPEC) {
+            return;
+        }
+        enabled = ENABLED.get();
+        divisionMode = DIVISION_MODE.get();
+        resetInvulnerability = RESET_INVULNERABILITY.get();
+        normalizeKnockback = NORMALIZE_KNOCKBACK.get();
+        debug = DEBUG.get();
+        aimFromEyes = AIM_FROM_EYES.get();
+        barrelForwardOffset = BARREL_FORWARD_OFFSET.get();
+        spreadMode = SPREAD_MODE.get();
+        defaultSpreadDegrees = DEFAULT_SPREAD_DEGREES.get();
+    }
+}

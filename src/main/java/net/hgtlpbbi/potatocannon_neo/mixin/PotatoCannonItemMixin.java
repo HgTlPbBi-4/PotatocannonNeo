@@ -1,0 +1,149 @@
+package net.hgtlpbbi.potatocannon_neo.mixin;
+
+import java.util.concurrent.ThreadLocalRandom;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.simibubi.create.api.equipment.potatoCannon.PotatoCannonProjectileType;
+import com.simibubi.create.content.equipment.potatoCannon.PotatoCannonItem;
+import com.simibubi.create.content.equipment.potatoCannon.PotatoProjectileEntity;
+
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+
+import net.hgtlpbbi.potatocannon_neo.Config;
+import net.hgtlpbbi.potatocannon_neo.Potatocannon_neo;
+import net.hgtlpbbi.potatocannon_neo.SpreadData;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * 对 Create 马铃薯加农炮开火代码的三处注入，都在
+ * {@code PotatoCannonItem#use(Level, Player, InteractionHand)} 内，用 MixinExtras 的
+ * {@code @WrapOperation} 包住原有调用（原生 {@code @Redirect} 需要的 {@code Operation}
+ * 类不在 NeoForge 自带的精简 mixin API 里）。
+ * <p>
+ * 1. 瞄准：包住 {@code ShootableGadgetItemMethods.getGunBarrelVec}，让炮口回到眼睛、横向修正归零，
+ * 使弹道严格沿准心。等价于早先直接改 class 常量池（0.75/-0.15/-0.05 → 0）的做法。
+ * <p>
+ * 2. 抑制原版散布：包住 {@code VecHelper.lookAt}，返回零向量，抵消 Create 写死的那 0.1 横向踢腿
+ * （{@code spreadMode = KEEP} 时放行，保留原版环）。
+ * <p>
+ * 3. 施加新散布：包住循环末尾的 {@code Level.addFreshEntity}，按数据包给出的半角，在垂直于射线的
+ * 平面里给每颗弹丸加一个随机偏移。这是循环里唯一每颗弹丸都会经过的位置，因此单发弹种也能覆盖
+ * （虽然按当前策略只对 {@code split > 1} 生效）。
+ * <p>
+ * 目标字符串按 Create 1.21.1-6.0.10 的运行时字节码写死（注意 {@code getGunBarrelVec} 在这个版本里
+ * 位于 {@code ...equipment.zapper} 包，而不是源码树里的 {@code ...potatoCannon} 包）。
+ * 这是硬注入：Create 换版本后若这些调用消失，注入会抛错。改动前务必重验。
+ */
+@Mixin(PotatoCannonItem.class)
+public abstract class PotatoCannonItemMixin {
+
+    private static final String METHOD_USE =
+        "use(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;"
+            + "Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResultHolder;";
+
+    private static final String TARGET_GET_GUN_BARREL_VEC =
+        "Lcom/simibubi/create/content/equipment/zapper/ShootableGadgetItemMethods;"
+            + "getGunBarrelVec(Lnet/minecraft/world/entity/player/Player;Z"
+            + "Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;";
+
+    private static final String TARGET_VEC_HELPER_LOOK_AT =
+        "Lnet/createmod/catnip/math/VecHelper;"
+            + "lookAt(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)"
+            + "Lnet/minecraft/world/phys/Vec3;";
+
+    private static final String TARGET_ADD_FRESH_ENTITY =
+        "Lnet/minecraft/world/level/Level;addFreshEntity(Lnet/minecraft/world/entity/Entity;)Z";
+
+    private static final double TWO_PI = Math.PI * 2.0;
+
+    static {
+        // 自检：mixin 类被加载 = 注入已作用到 PotatoCannonItem；注入失败会直接抛错崩游戏，走不到这里
+        Potatocannon_neo.LOGGER.debug("[potatocannon_neo] PotatoCannonItemMixin applied (aiming + spread).");
+    }
+
+    /**
+     * 同一次 {@code use()} 里 getGunBarrelVec 被调两次：
+     * <ul>
+     * <li>第一次 {@code (0.75, -0.15, 1.5)} —— 真正决定生成点，x 为正；</li>
+     * <li>第二次 {@code (-0.05, 0, 0)} —— 只用来算横向修正，x 为负。</li>
+     * </ul>
+     * 因此可以用 {@code offset.x} 的符号区分这两处，不必依赖 ordinal。
+     */
+    @WrapOperation(method = METHOD_USE, at = @At(value = "INVOKE", target = TARGET_GET_GUN_BARREL_VEC))
+    private static Vec3 pcn$aim(Player player, boolean mainHand, Vec3 offset, Operation<Vec3> original) {
+        if (!Config.aimFromEyes) {
+            return original.call(player, mainHand, offset);
+        }
+        // 第二处：调用方会拿返回值减去眼睛位置得到 correction，返回眼睛位置即 correction = 0
+        if (offset.x < 0) {
+            return player.position().add(0.0, player.getEyeHeight(), 0.0);
+        }
+        return original.call(player, mainHand, new Vec3(0.0, 0.0, Config.barrelForwardOffset));
+    }
+
+    /**
+     * 原版这里返回的是"垂直于射线、长度 0.1"的横向偏移，再被加进 motion，于是 N 颗弹丸落在
+     * 一个正 N 边形上（环心永远是空的）。新散布改在弹丸生成时统一施加，所以这里直接归零，
+     * 避免"原版环 + 新圆盘"叠加。
+     */
+    @WrapOperation(method = METHOD_USE, at = @At(value = "INVOKE", target = TARGET_VEC_HELPER_LOOK_AT))
+    private static Vec3 pcn$suppressVanillaRing(Vec3 offset, Vec3 facing, Operation<Vec3> original) {
+        if (Config.spreadMode == Config.SpreadMode.KEEP) {
+            return original.call(offset, facing);
+        }
+        return Vec3.ZERO;
+    }
+
+    /**
+     * 循环末尾每颗弹丸都会经过这里（字节码里 {@code addFreshEntity} 在 {@code use} 内只有这一处）。
+     * 此时 {@code setPos} / {@code setDeltaMovement} 都已经做完，所以直接改速度即可。
+     */
+    @WrapOperation(method = METHOD_USE, at = @At(value = "INVOKE", target = TARGET_ADD_FRESH_ENTITY))
+    private static boolean pcn$spread(Level level, Entity entity, Operation<Boolean> original) {
+        if (Config.spreadMode != Config.SpreadMode.KEEP && entity instanceof PotatoProjectileEntity projectile) {
+            applySpread(projectile);
+        }
+        return original.call(level, entity);
+    }
+
+    private static void applySpread(PotatoProjectileEntity projectile) {
+        PotatoCannonProjectileType type = projectile.getProjectileType();
+        if (type == null || type.split() <= 1) {
+            // 按约定只接管散弹弹种，单发弹种即使写了数据包也不生效
+            return;
+        }
+        double degrees = SpreadData.degreesFor(projectile.getItem());
+        if (degrees <= 0.0) {
+            return;
+        }
+
+        Vec3 motion = projectile.getDeltaMovement();
+        double speed = motion.length();
+        if (speed < 1.0e-6) {
+            return;
+        }
+
+        // 半角 θ 对应"横向速度 = tan(θ) × 弹速"，这样 θ 与弹种速度无关
+        double lateral = Math.tan(Math.toRadians(degrees)) * speed;
+        Vec3 dir = motion.scale(1.0 / speed);
+
+        // 以射线为轴建正交基；射线接近竖直时换一个参考向量，避免叉积退化
+        Vec3 reference = Math.abs(dir.y) > 0.999 ? new Vec3(1.0, 0.0, 0.0) : new Vec3(0.0, 1.0, 0.0);
+        Vec3 right = dir.cross(reference).normalize();
+        Vec3 up = dir.cross(right).normalize();
+
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        double angle = random.nextDouble() * TWO_PI;
+        double radius = Config.spreadMode == Config.SpreadMode.RANDOM_ANGLE
+            ? lateral
+            : lateral * Math.sqrt(random.nextDouble());
+
+        projectile.setDeltaMovement(
+            motion.add(right.scale(Math.cos(angle) * radius).add(up.scale(Math.sin(angle) * radius))));
+    }
+}
