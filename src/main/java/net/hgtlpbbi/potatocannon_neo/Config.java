@@ -1,5 +1,6 @@
 package net.hgtlpbbi.potatocannon_neo;
 
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -78,6 +79,13 @@ public class Config {
             "按弹种覆盖请直接在弹种 json 里加 \"spread\": 角度，见 data/<命名空间>/create/potato_projectile/type/。")
         .defineInRange("defaultSpreadDegrees", 2.7, 0.0, 45.0);
 
+    private static final ModConfigSpec.ConfigValue<String> DEFAULT_DAMAGE_TYPE = BUILDER
+        .comment("弹种文件里没有 \"damage_type\" 字段时使用的兜底伤害类型。",
+            "默认 create:potato_cannon，与原版行为完全一致（走 Create 原本的 DamageSource）。",
+            "改成别的类型会让命中带上那个类型的标签效果，例如自定义类型加 minecraft:bypasses_armor 就能无视护甲。",
+            "只换伤害类型、不改数值，伤害分摊与击退归一化照旧。")
+        .define("defaultDamageType", "create:potato_cannon");
+
     private static final ModConfigSpec.BooleanValue BYPASS_CLICK_DELAY = BUILDER
         .comment("破掉原版客户端写死的 4 tick 右键间隔（Minecraft#startUseItem 里的 iconst_4）。",
             "原版这道门让任何右键即发的物品最多 5 发/秒，比它更快的 reload_ticks 等于没用。",
@@ -91,6 +99,8 @@ public class Config {
             "4 = 等于原版行为；2 = 最多 10 发/秒；1 = 最多 20 发/秒。")
         .defineInRange("clickDelayTicks", 0, 0, 10);
 
+    private static final ResourceLocation POTATO_CANNON_TYPE = ResourceLocation.tryParse("create:potato_cannon");
+
     static final ModConfigSpec SPEC = BUILDER.build();
 
     public static boolean enabled = true;
@@ -102,6 +112,7 @@ public class Config {
     public static double barrelForwardOffset = 1.5;
     public static SpreadMode spreadMode = SpreadMode.RANDOM_DISC;
     public static double defaultSpreadDegrees = 2.7;
+    public static ResourceLocation defaultDamageType = POTATO_CANNON_TYPE;
     public static boolean bypassClickDelay = true;
     public static int clickDelayTicks = 0;
 
@@ -119,7 +130,26 @@ public class Config {
         barrelForwardOffset = BARREL_FORWARD_OFFSET.get();
         spreadMode = SPREAD_MODE.get();
         defaultSpreadDegrees = DEFAULT_SPREAD_DEGREES.get();
+        defaultDamageType = parseDamageType(DEFAULT_DAMAGE_TYPE.get());
         bypassClickDelay = BYPASS_CLICK_DELAY.get();
         clickDelayTicks = CLICK_DELAY_TICKS.get();
+    }
+
+    /** 配置里写错 id 时告警并回落 create:potato_cannon，不让游戏崩。 */
+    private static ResourceLocation parseDamageType(String text) {
+        String value = text == null ? "" : text.trim();
+        if (value.isEmpty()) {
+            return POTATO_CANNON_TYPE;
+        }
+        if (value.indexOf(':') < 0) {
+            value = "minecraft:" + value;
+        }
+        ResourceLocation id = ResourceLocation.tryParse(value);
+        if (id == null) {
+            Potatocannon_neo.LOGGER.warn(
+                "[potatocannon_neo] 配置项 defaultDamageType 填了非法 id \"{}\"，回落到 create:potato_cannon", text);
+            return POTATO_CANNON_TYPE;
+        }
+        return id;
     }
 }

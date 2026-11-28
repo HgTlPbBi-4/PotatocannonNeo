@@ -4,7 +4,8 @@
   "package": "net.hgtlpbbi.potatocannon_neo.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "PotatoCannonItemMixin"
+    "PotatoCannonItemMixin",
+    "PotatoProjectileEntityMixin"
   ],
   "client": [
     "client.MinecraftMixin"

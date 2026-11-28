@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 import net.hgtlpbbi.potatocannon_neo.Config;
 import net.hgtlpbbi.potatocannon_neo.Potatocannon_neo;
-import net.hgtlpbbi.potatocannon_neo.SpreadData;
+import net.hgtlpbbi.potatocannon_neo.ProjectileTypeData;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -117,7 +117,7 @@ public abstract class PotatoCannonItemMixin {
             // 按约定只接管散弹弹种，单发弹种即使写了数据包也不生效
             return;
         }
-        double degrees = SpreadData.degreesFor(projectile.getItem());
+        double degrees = ProjectileTypeData.degreesFor(projectile.getItem());
         if (degrees <= 0.0) {
             return;
         }
