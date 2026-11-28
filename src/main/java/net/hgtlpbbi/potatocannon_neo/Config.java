@@ -78,6 +78,19 @@ public class Config {
             "按弹种覆盖请直接在弹种 json 里加 \"spread\": 角度，见 data/<命名空间>/create/potato_projectile/type/。")
         .defineInRange("defaultSpreadDegrees", 2.7, 0.0, 45.0);
 
+    private static final ModConfigSpec.BooleanValue BYPASS_CLICK_DELAY = BUILDER
+        .comment("破掉原版客户端写死的 4 tick 右键间隔（Minecraft#startUseItem 里的 iconst_4）。",
+            "原版这道门让任何右键即发的物品最多 5 发/秒，比它更快的 reload_ticks 等于没用。",
+            "开启后只在手持土豆加农炮时生效，其他物品不受影响；实际射速由 reload_ticks 与服务端冷却决定。",
+            "仅客户端生效（单人存档里同时也是服务端）。")
+        .define("bypassClickDelay", true);
+
+    private static final ModConfigSpec.IntValue CLICK_DELAY_TICKS = BUILDER
+        .comment("破掉之后用来替代 4 的右键间隔，单位 tick。",
+            "0 = 按住右键每 tick 都尝试开火（上限 20 发/秒，实际仍受 reload_ticks 限制）。",
+            "4 = 等于原版行为；2 = 最多 10 发/秒；1 = 最多 20 发/秒。")
+        .defineInRange("clickDelayTicks", 0, 0, 10);
+
     static final ModConfigSpec SPEC = BUILDER.build();
 
     public static boolean enabled = true;
@@ -89,6 +102,8 @@ public class Config {
     public static double barrelForwardOffset = 1.5;
     public static SpreadMode spreadMode = SpreadMode.RANDOM_DISC;
     public static double defaultSpreadDegrees = 2.7;
+    public static boolean bypassClickDelay = true;
+    public static int clickDelayTicks = 0;
 
     public static void onLoad(final ModConfigEvent event) {
         // ModConfigEvent 对每个模组的每份配置都会触发，只处理属于我们自己的那份
@@ -104,5 +119,7 @@ public class Config {
         barrelForwardOffset = BARREL_FORWARD_OFFSET.get();
         spreadMode = SPREAD_MODE.get();
         defaultSpreadDegrees = DEFAULT_SPREAD_DEGREES.get();
+        bypassClickDelay = BYPASS_CLICK_DELAY.get();
+        clickDelayTicks = CLICK_DELAY_TICKS.get();
     }
 }

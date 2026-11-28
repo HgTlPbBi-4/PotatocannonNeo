@@ -6,6 +6,9 @@
   "mixins": [
     "PotatoCannonItemMixin"
   ],
+  "client": [
+    "client.MinecraftMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }
