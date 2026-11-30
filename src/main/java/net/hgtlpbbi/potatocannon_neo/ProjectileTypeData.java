@@ -21,7 +21,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 
 /**
- * 直接从 Create 自己的弹种定义文件里读取两个自定义字段：{@code "spread"} 与 {@code "damage_type"}。
+ * 直接从 Create 自己的弹种定义文件里读取三个自定义字段：{@code "spread"}、{@code "damage_type"}、
+ * {@code "pierce"}。
  *
  * <pre>{@code
  * data/<命名空间>/create/potato_projectile/type/sweet_berry.json
@@ -31,7 +32,8 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  *   "split": 3,
  *   "velocity_multiplier": 1.05,
  *   "spread": 4.0,
- *   "damage_type": "minecraft:magic"
+ *   "damage_type": "minecraft:magic",
+ *   "pierce": 2
  * }
  * }</pre>
  *
@@ -40,11 +42,14 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * 再按 {@code items} 里的物品 id 建表，供开火与命中时查询。
  * <p>
  * {@code spread} 的单位是<b>半角度数</b>：0 表示完全不散，2.7 等于 Create 原版写死的 0.1 横向速度。
- * 文件里没写 {@code spread} 的物品，回落到配置项 {@code defaultSpreadDegrees}；只有 {@code split > 1}
- * 的弹种会用到它，单发弹种写了也不生效。
+ * 取值范围 0~80 度，超出会被钳位（90 度以上在数学上会让散布退化）。文件里没写 {@code spread} 的物品，
+ * 回落到配置项 {@code defaultSpreadDegrees}；只有 {@code split > 1} 的弹种会用到它，单发弹种写了也不生效。
  * <p>
  * {@code damage_type} 是这个弹种命中时使用的伤害类型 id（可省略命名空间，默认 {@code minecraft}）。
  * 没写的物品回落到配置项 {@code defaultDamageType}，其默认值 {@code create:potato_cannon} 即原版行为。
+ * <p>
+ * {@code pierce} 是这颗弹丸最多能<b>额外</b>穿透几个目标：0 是原版（第一个目标就停下），1 表示打中一个
+ * 之后还能继续飞、再打中第二个。只接受非负整数，没有上限（负数按 0 处理），没写就是 0。
  * <p>
  * {@code items} 支持单条字符串或字符串数组；tag 写法（{@code "#minecraft:..."}）不支持，会跳过并告警。
  * 监听器注册在 {@link AddReloadListenerEvent} 上，{@code /reload} 之后新值立刻生效。
@@ -57,8 +62,8 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
 
     private static final Gson GSON = new Gson();
 
-    /** 单个弹种文件里我们关心的两个自定义字段，缺哪个哪个就是 null。 */
-    private record Entry(Double spreadDegrees, ResourceLocation damageType) {
+    /** 单个弹种文件里我们关心的三个自定义字段，缺哪个哪个就是 null。 */
+    private record Entry(Double spreadDegrees, ResourceLocation damageType, Integer pierce) {
     }
 
     /** 物品 id → 自定义字段。reload 时整体替换。 */
@@ -81,6 +86,7 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
         Map<ResourceLocation, Entry> parsed = new HashMap<>();
         int withSpread = 0;
         int withDamageType = 0;
+        int withPierce = 0;
 
         for (Map.Entry<ResourceLocation, JsonElement> entry : files.entrySet()) {
             if (!entry.getValue().isJsonObject()) {
@@ -91,8 +97,9 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
 
             Double degrees = readSpread(object, entry.getKey());
             ResourceLocation damageType = readDamageType(object, entry.getKey());
-            if (degrees == null && damageType == null) {
-                // 两个自定义字段都没写，不是错误，也不需要建表
+            Integer pierce = readPierce(object, entry.getKey());
+            if (degrees == null && damageType == null && pierce == null) {
+                // 三个自定义字段都没写，不是错误，也不需要建表
                 continue;
             }
             if (degrees != null) {
@@ -101,8 +108,11 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
             if (damageType != null) {
                 withDamageType++;
             }
+            if (pierce != null) {
+                withPierce++;
+            }
 
-            Entry value = new Entry(degrees, damageType);
+            Entry value = new Entry(degrees, damageType, pierce);
             for (ResourceLocation item : readItems(object, entry.getKey())) {
                 Entry previous = parsed.put(item, value);
                 if (previous != null && !previous.equals(value)) {
@@ -114,23 +124,45 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
 
         byItem = Map.copyOf(parsed);
         Potatocannon_neo.LOGGER.info(
-            "[potatocannon_neo] 弹种数据已加载：{} 个物品（spread {} 项，damage_type {} 项），兜底散布 {} 度",
-            byItem.size(), withSpread, withDamageType, fallbackDegrees);
+            "[potatocannon_neo] 弹种数据已加载：{} 个物品（spread {} 项，damage_type {} 项，pierce {} 项），兜底散布 {} 度",
+            byItem.size(), withSpread, withDamageType, withPierce, fallbackDegrees);
     }
 
-    /** 读取 {@code spread}：缺字段返回 null，超出 0~45 度钳位。 */
+    /** 读取 {@code spread}：缺字段返回 null，超出 0~80 度钳位。 */
     private static Double readSpread(JsonObject object, ResourceLocation source) {
         JsonElement element = object.get("spread");
         if (element == null || !element.isJsonPrimitive()) {
             return null;
         }
         double raw = element.getAsDouble();
-        double degrees = Math.max(0.0, Math.min(45.0, raw));
+        double degrees = Math.max(0.0, Math.min(80.0, raw));
         if (degrees != raw) {
-            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 spread={} 超出 0~45 度，已钳位",
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 spread={} 超出 0~80 度，已钳位",
                 source, raw);
         }
         return degrees;
+    }
+
+    /** 读取 {@code pierce}：缺字段返回 null，负数按 0 处理，没有上限。 */
+    private static Integer readPierce(JsonObject object, ResourceLocation source) {
+        JsonElement element = object.get("pierce");
+        if (element == null || !element.isJsonPrimitive()) {
+            return null;
+        }
+        int raw;
+        try {
+            raw = element.getAsInt();
+        } catch (RuntimeException exception) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 pierce={} 不是整数，已忽略",
+                source, element);
+            return null;
+        }
+        if (raw < 0) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 pierce={} 为负数，按 0 处理",
+                source, raw);
+            return 0;
+        }
+        return raw;
     }
 
     /** 读取 {@code damage_type}：缺字段返回 null，非法 id 告警后返回 null。 */
@@ -224,5 +256,14 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
     public static ResourceLocation damageTypeFor(ItemStack stack) {
         Entry entry = entryFor(stack);
         return entry == null ? null : entry.damageType();
+    }
+
+    /** 取这个弹丸还能额外穿透几个目标；没配则返回 0（原版行为）。 */
+    public static int pierceFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        if (entry == null || entry.pierce() == null) {
+            return 0;
+        }
+        return entry.pierce();
     }
 }

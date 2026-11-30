@@ -76,8 +76,9 @@ public class Config {
         .comment("弹种文件里没有 \"spread\" 字段时使用的兜底散布半角，单位是度。",
             "2.7 度 = Create 原版写死的那个 0.1 横向速度（在 velocity_multiplier = 1.05 下）。",
             "0 = 没写 spread 的弹种默认完全不散。",
-            "按弹种覆盖请直接在弹种 json 里加 \"spread\": 角度，见 data/<命名空间>/create/potato_projectile/type/。")
-        .defineInRange("defaultSpreadDegrees", 2.7, 0.0, 45.0);
+            "按弹种覆盖请直接在弹种 json 里加 \"spread\": 角度，见 data/<命名空间>/create/potato_projectile/type/。",
+            "允许范围 0~80 度：再大就会让散布几何退化（90 度时弹丸会全部朝后飞）。")
+        .defineInRange("defaultSpreadDegrees", 2.7, 0.0, 80.0);
 
     private static final ModConfigSpec.ConfigValue<String> DEFAULT_DAMAGE_TYPE = BUILDER
         .comment("弹种文件里没有 \"damage_type\" 字段时使用的兜底伤害类型。",
