@@ -1,0 +1,22 @@
+{
+  "jei.potatocannon_neo.category.ammo": "キャノン アモ プロパティーズ",
+  "jei.potatocannon_neo.same_as_food_effects": "セイム アズ フード エフェクツ",
+  "jei.potatocannon_neo.line.items": "アイテムズ: %s",
+  "jei.potatocannon_neo.line.reload_ticks": "リロード: %s",
+  "jei.potatocannon_neo.line.damage": "トータル ダメージ: %s",
+  "jei.potatocannon_neo.line.split": "スプリット: %s",
+  "jei.potatocannon_neo.line.knockback": "ノックバック: %s",
+  "jei.potatocannon_neo.line.drag": "ドラッグ: %s",
+  "jei.potatocannon_neo.line.velocity_multiplier": "ベロシティ マルチプライヤー: %s",
+  "jei.potatocannon_neo.line.gravity_multiplier": "グラビティ マルチプライヤー: %s",
+  "jei.potatocannon_neo.line.sound_pitch": "サウンド ピッチ: %s",
+  "jei.potatocannon_neo.line.sticky": "スティッキー: %s",
+  "jei.potatocannon_neo.line.drop_stack": "ドロップ: %s",
+  "jei.potatocannon_neo.line.render_mode": "レンダー モード: %s",
+  "jei.potatocannon_neo.line.pre_entity_hit": "プリ エンティティ ヒット: %s",
+  "jei.potatocannon_neo.line.on_entity_hit": "オン エンティティ ヒット: %s",
+  "jei.potatocannon_neo.line.on_block_hit": "オン ブロック ヒット: %s",
+  "jei.potatocannon_neo.line.spread": "スプレッド: %s",
+  "jei.potatocannon_neo.line.damage_type": "ダメージ タイプ: %s",
+  "jei.potatocannon_neo.line.pierce": "ピアース: %s"
+}

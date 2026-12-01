@@ -33,3 +33,10 @@ type = "required"
 versionRange = "[6.0.0,)"
 ordering = "AFTER"
 side = "BOTH"
+
+[[dependencies."${mod_id}"]]
+modId = "jei"
+type = "optional"
+versionRange = "[19.18.9,)"
+ordering = "AFTER"
+side = "CLIENT"

@@ -1,0 +1,22 @@
+{
+  "jei.potatocannon_neo.category.ammo": "대포 탄약 특성",
+  "jei.potatocannon_neo.same_as_food_effects": "음식 효과와 동일",
+  "jei.potatocannon_neo.line.items": "아이템: %s",
+  "jei.potatocannon_neo.line.reload_ticks": "재장전: %s",
+  "jei.potatocannon_neo.line.damage": "총 피해: %s",
+  "jei.potatocannon_neo.line.split": "분열 수: %s",
+  "jei.potatocannon_neo.line.knockback": "밀쳐내기: %s",
+  "jei.potatocannon_neo.line.drag": "저항: %s",
+  "jei.potatocannon_neo.line.velocity_multiplier": "속도 배율: %s",
+  "jei.potatocannon_neo.line.gravity_multiplier": "중력 배율: %s",
+  "jei.potatocannon_neo.line.sound_pitch": "음높이: %s",
+  "jei.potatocannon_neo.line.sticky": "점착: %s",
+  "jei.potatocannon_neo.line.drop_stack": "드롭: %s",
+  "jei.potatocannon_neo.line.render_mode": "렌더링 모드: %s",
+  "jei.potatocannon_neo.line.pre_entity_hit": "엔티티 적중 전: %s",
+  "jei.potatocannon_neo.line.on_entity_hit": "엔티티 적중 시: %s",
+  "jei.potatocannon_neo.line.on_block_hit": "블록 적중 시: %s",
+  "jei.potatocannon_neo.line.spread": "확산: %s",
+  "jei.potatocannon_neo.line.damage_type": "피해 유형: %s",
+  "jei.potatocannon_neo.line.pierce": "관통: %s"
+}

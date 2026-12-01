@@ -1,0 +1,22 @@
+{
+  "jei.potatocannon_neo.category.ammo": "Cannon Ammo Properties",
+  "jei.potatocannon_neo.same_as_food_effects": "same as food effects",
+  "jei.potatocannon_neo.line.items": "Items: %s",
+  "jei.potatocannon_neo.line.reload_ticks": "Reload: %s",
+  "jei.potatocannon_neo.line.damage": "Total damage: %s",
+  "jei.potatocannon_neo.line.split": "Split: %s",
+  "jei.potatocannon_neo.line.knockback": "Knockback: %s",
+  "jei.potatocannon_neo.line.drag": "Drag: %s",
+  "jei.potatocannon_neo.line.velocity_multiplier": "Velocity multiplier: %s",
+  "jei.potatocannon_neo.line.gravity_multiplier": "Gravity multiplier: %s",
+  "jei.potatocannon_neo.line.sound_pitch": "Sound pitch: %s",
+  "jei.potatocannon_neo.line.sticky": "Sticky: %s",
+  "jei.potatocannon_neo.line.drop_stack": "Drop: %s",
+  "jei.potatocannon_neo.line.render_mode": "Render mode: %s",
+  "jei.potatocannon_neo.line.pre_entity_hit": "Pre entity hit: %s",
+  "jei.potatocannon_neo.line.on_entity_hit": "On entity hit: %s",
+  "jei.potatocannon_neo.line.on_block_hit": "On block hit: %s",
+  "jei.potatocannon_neo.line.spread": "Spread: %s",
+  "jei.potatocannon_neo.line.damage_type": "Damage type: %s",
+  "jei.potatocannon_neo.line.pierce": "Pierce: %s"
+}

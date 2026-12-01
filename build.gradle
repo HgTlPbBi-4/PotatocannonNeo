@@ -13,7 +13,7 @@ repositories {
 }
 
 base {
-    archivesName = mod_id
+    archivesName = 'PotatoCannonNeo'
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -60,6 +60,7 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 dependencies {
     compileOnly files('run/mods/create-1.21.1-6.0.10.jar')
+    compileOnly files('libs/jei-1.21.1-neoforge-19.69.0.457.jar')
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {

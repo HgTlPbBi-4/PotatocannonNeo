@@ -1,0 +1,22 @@
+{
+  "jei.potatocannon_neo.category.ammo": "作为加农炮炮弹时的属性",
+  "jei.potatocannon_neo.same_as_food_effects": "与食物效果一致",
+  "jei.potatocannon_neo.line.items": "物品: %s",
+  "jei.potatocannon_neo.line.reload_ticks": "装填: %s",
+  "jei.potatocannon_neo.line.damage": "总伤: %s",
+  "jei.potatocannon_neo.line.split": "分裂数: %s",
+  "jei.potatocannon_neo.line.knockback": "击退: %s",
+  "jei.potatocannon_neo.line.drag": "阻力: %s",
+  "jei.potatocannon_neo.line.velocity_multiplier": "速度倍率: %s",
+  "jei.potatocannon_neo.line.gravity_multiplier": "重力倍率: %s",
+  "jei.potatocannon_neo.line.sound_pitch": "音调: %s",
+  "jei.potatocannon_neo.line.sticky": "粘性: %s",
+  "jei.potatocannon_neo.line.drop_stack": "掉落: %s",
+  "jei.potatocannon_neo.line.render_mode": "渲染模式: %s",
+  "jei.potatocannon_neo.line.pre_entity_hit": "命中实体前: %s",
+  "jei.potatocannon_neo.line.on_entity_hit": "命中实体: %s",
+  "jei.potatocannon_neo.line.on_block_hit": "命中方块: %s",
+  "jei.potatocannon_neo.line.spread": "散布半角: %s",
+  "jei.potatocannon_neo.line.damage_type": "伤害类型: %s",
+  "jei.potatocannon_neo.line.pierce": "穿透: %s"
+}
