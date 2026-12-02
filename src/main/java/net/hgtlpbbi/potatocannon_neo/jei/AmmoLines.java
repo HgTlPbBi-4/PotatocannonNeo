@@ -21,6 +21,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -48,7 +49,7 @@ public final class AmmoLines {
 		lines.add(line("velocity_multiplier", decimals(type.velocityMultiplier())));
 		lines.add(line("gravity_multiplier", decimals(type.gravityMultiplier())));
 		lines.add(line("sound_pitch", decimals(type.soundPitch())));
-		lines.add(line("sticky", Boolean.toString(type.sticky())));
+		lines.add(line("sticky", bool(type.sticky())));
 		lines.add(line("drop_stack", describeStack(type.dropStack())));
 		lines.add(line("render_mode", describeRenderMode(type.renderMode())));
 		lines.add(line("pre_entity_hit", describeEntityAction(type.preEntityHit())));
@@ -65,30 +66,39 @@ public final class AmmoLines {
 		return 18;
 	}
 
-	private static FormattedText line(String key, String value) {
+	private static FormattedText line(String key, Object value) {
 		return Component.translatable("jei.potatocannon_neo.line." + key, value);
 	}
 
-	private static String joinItems(List<ItemStack> stacks) {
-		if (stacks.isEmpty()) {
-			return "-";
-		}
-		StringBuilder builder = new StringBuilder();
-		for (ItemStack stack : stacks) {
-			if (builder.length() > 0) {
-				builder.append(", ");
-			}
-			builder.append(BuiltInRegistries.ITEM.getKey(stack.getItem()));
-		}
-		return builder.toString();
+	private static FormattedText bool(boolean value) {
+		return Component.translatable("jei.potatocannon_neo.bool." + (value ? "yes" : "no"));
 	}
 
-	private static String describeStack(ItemStack stack) {
-		if (stack == null || stack.isEmpty()) {
-			return "-";
+	private static FormattedText joinItems(List<ItemStack> stacks) {
+		if (stacks.isEmpty()) {
+			return Component.literal("-");
 		}
-		String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-		return stack.getCount() > 1 ? id + " " + stack.getCount() : id;
+		MutableComponent joined = Component.empty();
+		for (ItemStack stack : stacks) {
+			if (!joined.getString()
+				.isEmpty()) {
+				joined.append(Component.literal(", "));
+			}
+			joined.append(stack.getHoverName());
+		}
+		return joined;
+	}
+
+	private static FormattedText describeStack(ItemStack stack) {
+		if (stack == null || stack.isEmpty()) {
+			return Component.literal("-");
+		}
+		MutableComponent name = stack.getHoverName()
+			.copy();
+		if (stack.getCount() > 1) {
+			name.append(Component.literal(" ×" + stack.getCount()));
+		}
+		return name;
 	}
 
 	private static String describeDamageType(ResourceLocation id) {
@@ -96,71 +106,98 @@ public final class AmmoLines {
 		return resolved == null ? "-" : resolved.toString();
 	}
 
-	private static String describeRenderMode(PotatoProjectileRenderMode mode) {
+	private static FormattedText describeRenderMode(PotatoProjectileRenderMode mode) {
 		if (mode == null) {
-			return "-";
+			return Component.literal("-");
 		}
 		if (mode == AllPotatoProjectileRenderModes.Billboard.INSTANCE) {
-			return "create:billboard";
+			return renderMode("billboard");
 		}
 		if (mode == AllPotatoProjectileRenderModes.Tumble.INSTANCE) {
-			return "create:tumble";
+			return renderMode("tumble");
 		}
 		if (mode instanceof AllPotatoProjectileRenderModes.TowardMotion towardMotion) {
-			return "create:toward_motion " + towardMotion.spriteAngleOffset() + " " + plain(towardMotion.spin());
+			return renderMode("toward_motion", towardMotion.spriteAngleOffset() + " " + plain(towardMotion.spin()));
 		}
 		if (mode instanceof AllPotatoProjectileRenderModes.StuckToEntity stuckToEntity) {
 			Vec3 offset = stuckToEntity.offset();
-			return "create:stuck_to_entity " + plain(offset.x) + " " + plain(offset.y) + " " + plain(offset.z);
+			return renderMode("stuck_to_entity", plain(offset.x) + " " + plain(offset.y) + " " + plain(offset.z));
 		}
-		return registryKey(CreateBuiltInRegistries.POTATO_PROJECTILE_RENDER_MODE, mode.codec());
+		return Component.literal(registryKey(CreateBuiltInRegistries.POTATO_PROJECTILE_RENDER_MODE, mode.codec()));
 	}
 
-	private static String describeEntityAction(Optional<PotatoProjectileEntityHitAction> optional) {
+	private static FormattedText renderMode(String key) {
+		return Component.translatable("jei.potatocannon_neo.render_mode." + key);
+	}
+
+	private static FormattedText renderMode(String key, String params) {
+		MutableComponent name = Component.translatable("jei.potatocannon_neo.render_mode." + key);
+		if (params.isEmpty()) {
+			return name;
+		}
+		return name.append(" ")
+			.append(Component.literal(params));
+	}
+
+	private static FormattedText describeEntityAction(Optional<PotatoProjectileEntityHitAction> optional) {
 		if (optional == null || optional.isEmpty()) {
-			return "-";
+			return Component.literal("-");
 		}
 		PotatoProjectileEntityHitAction action = optional.get();
-		String id = registryKey(CreateBuiltInRegistries.POTATO_PROJECTILE_ENTITY_HIT_ACTION, action.codec());
 
 		if (action instanceof AllPotatoProjectileEntityHitActions.SetOnFire setOnFire) {
-			return id + " " + setOnFire.ticks();
+			return withParams("set_on_fire", Component.literal(Integer.toString(setOnFire.ticks())));
 		}
 		if (action instanceof AllPotatoProjectileEntityHitActions.PotionEffect potionEffect) {
-			return id + " " + effectId(potionEffect.effect()) + " " + potionEffect.level() + " " + potionEffect.ticks();
+			Component params = Component.empty()
+				.append(potionEffect.effect()
+					.value()
+					.getDisplayName())
+				.append(" " + potionEffect.level() + " " + potionEffect.ticks());
+			return withParams("potion_effect", params);
 		}
 		if (action instanceof AllPotatoProjectileEntityHitActions.FoodEffects) {
-			return id + " " + Component.translatable("jei.potatocannon_neo.same_as_food_effects")
-				.getString();
+			return Component.translatable("jei.potatocannon_neo.same_as_food_effects");
 		}
 		if (action instanceof AllPotatoProjectileEntityHitActions.ChorusTeleport chorusTeleport) {
-			return id + " " + plain(chorusTeleport.teleportDiameter());
+			return withParams("chorus_teleport", Component.literal(plain(chorusTeleport.teleportDiameter())));
 		}
-		return id;
+		if (action instanceof AllPotatoProjectileEntityHitActions.CureZombieVillager) {
+			return withParams("cure_zombie_villager");
+		}
+		if (action instanceof AllPotatoProjectileEntityHitActions.SuspiciousStew) {
+			return withParams("suspicious_stew");
+		}
+		return Component.literal(registryKey(CreateBuiltInRegistries.POTATO_PROJECTILE_ENTITY_HIT_ACTION, action.codec()));
 	}
 
-	private static String describeBlockAction(Optional<PotatoProjectileBlockHitAction> optional) {
+	private static FormattedText describeBlockAction(Optional<PotatoProjectileBlockHitAction> optional) {
 		if (optional == null || optional.isEmpty()) {
-			return "-";
+			return Component.literal("-");
 		}
 		PotatoProjectileBlockHitAction action = optional.get();
-		String id = registryKey(CreateBuiltInRegistries.POTATO_PROJECTILE_BLOCK_HIT_ACTION, action.codec());
 
 		if (action instanceof AllPotatoProjectileBlockHitActions.PlantCrop plantCrop) {
-			return id + " " + blockId(plantCrop.cropBlock());
+			return withParams("plant_crop", Component.literal(blockId(plantCrop.cropBlock())));
 		}
 		if (action instanceof AllPotatoProjectileBlockHitActions.PlaceBlockOnGround placeBlockOnGround) {
-			return id + " " + blockId(placeBlockOnGround.block());
+			return withParams("place_block_on_ground", Component.literal(blockId(placeBlockOnGround.block())));
 		}
-		return id;
+		return Component.literal(registryKey(CreateBuiltInRegistries.POTATO_PROJECTILE_BLOCK_HIT_ACTION, action.codec()));
 	}
 
-	private static String effectId(Holder<?> holder) {
-		if (holder == null || holder.value() == null) {
-			return "?";
+	private static FormattedText withParams(String key) {
+		return Component.translatable("jei.potatocannon_neo.action." + key);
+	}
+
+	private static FormattedText withParams(String key, Component params) {
+		MutableComponent name = Component.translatable("jei.potatocannon_neo.action." + key);
+		if (params.getString()
+			.isEmpty()) {
+			return name;
 		}
-		ResourceLocation id = BuiltInRegistries.MOB_EFFECT.getKey((net.minecraft.world.effect.MobEffect) holder.value());
-		return id == null ? "?" : id.toString();
+		return name.append(" ")
+			.append(params);
 	}
 
 	private static String blockId(Holder<Block> holder) {
