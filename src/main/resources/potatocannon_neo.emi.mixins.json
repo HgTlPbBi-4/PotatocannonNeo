@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.hgtlpbbi.potatocannon_neo.mixin",
+  "plugin": "net.hgtlpbbi.potatocannon_neo.mixin.EmiMixinPlugin",
+  "mixins": [
+    "client.EmiRecipeScreenMixin"
+  ],
+  "client": [
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

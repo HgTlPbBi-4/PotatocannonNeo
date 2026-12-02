@@ -1,5 +1,6 @@
 {
   "jei.potatocannon_neo.category.ammo": "Cannon Ammo Properties",
+  "emi.category.potatocannon_neo.ammo": "Cannon Ammo Properties",
   "jei.potatocannon_neo.same_as_food_effects": "same as food effects",
   "jei.potatocannon_neo.line.items": "Items: %s",
   "jei.potatocannon_neo.line.reload_ticks": "Reload: %s",

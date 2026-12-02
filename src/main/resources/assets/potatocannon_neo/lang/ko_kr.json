@@ -1,5 +1,6 @@
 {
   "jei.potatocannon_neo.category.ammo": "대포 탄약 특성",
+  "emi.category.potatocannon_neo.ammo": "대포 탄약 특성",
   "jei.potatocannon_neo.same_as_food_effects": "음식 효과와 동일",
   "jei.potatocannon_neo.line.items": "아이템: %s",
   "jei.potatocannon_neo.line.reload_ticks": "재장전: %s",

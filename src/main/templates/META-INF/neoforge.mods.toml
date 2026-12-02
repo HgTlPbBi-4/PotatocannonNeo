@@ -13,6 +13,9 @@ description = '''${mod_description}'''
 [[mixins]]
 config = "potatocannon_neo.mixins.json"
 
+[[mixins]]
+config = "potatocannon_neo.emi.mixins.json"
+
 [[dependencies."${mod_id}"]]
 modId = "neoforge"
 type = "required"
@@ -38,5 +41,12 @@ side = "BOTH"
 modId = "jei"
 type = "optional"
 versionRange = "[19.18.9,)"
+ordering = "AFTER"
+side = "CLIENT"
+
+[[dependencies."${mod_id}"]]
+modId = "emi"
+type = "optional"
+versionRange = "[1.1.0,)"
 ordering = "AFTER"
 side = "CLIENT"

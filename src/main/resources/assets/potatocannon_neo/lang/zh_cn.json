@@ -1,5 +1,6 @@
 {
   "jei.potatocannon_neo.category.ammo": "作为加农炮炮弹时的属性",
+  "emi.category.potatocannon_neo.ammo": "作为加农炮炮弹时的属性",
   "jei.potatocannon_neo.same_as_food_effects": "与食物效果一致",
   "jei.potatocannon_neo.line.items": "物品: %s",
   "jei.potatocannon_neo.line.reload_ticks": "装填: %s",

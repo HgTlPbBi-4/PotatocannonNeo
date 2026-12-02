@@ -25,6 +25,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.neoforged.fml.ModList;
 
 @JeiPlugin
 public class PotatocannonJeiPlugin implements IModPlugin {
@@ -42,15 +43,26 @@ public class PotatocannonJeiPlugin implements IModPlugin {
 
 	@Override
 	public void registerCategories(IRecipeCategoryRegistration registration) {
+		if (emiPresent()) {
+			Potatocannon_neo.LOGGER.info("[potatocannon_neo] JEI: 检测到 EMI，炮弹属性页面交由 EMI 提供");
+			return;
+		}
 		registration.addRecipeCategories(new PotatoCannonAmmoCategory(registration.getJeiHelpers()));
 		Potatocannon_neo.LOGGER.info("[potatocannon_neo] JEI: 炮弹属性分类已注册");
 	}
 
 	@Override
 	public void registerRecipes(IRecipeRegistration registration) {
+		if (emiPresent()) {
+			return;
+		}
 		List<AmmoRecipe> recipes = collectRecipes();
 		registration.addRecipes(AmmoRecipe.TYPE, recipes);
 		Potatocannon_neo.LOGGER.info("[potatocannon_neo] JEI: 提交 {} 个弹种页面", recipes.size());
+	}
+
+	private static boolean emiPresent() {
+		return ModList.get() != null && ModList.get().isLoaded("emi");
 	}
 
 	@Override
