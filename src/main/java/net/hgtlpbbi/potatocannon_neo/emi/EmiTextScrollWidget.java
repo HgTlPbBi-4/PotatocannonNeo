@@ -182,9 +182,13 @@ public class EmiTextScrollWidget extends Widget implements IMouseEvents {
 
 		int trackX = trackX();
 		int bottom = y + effectiveHeight();
-		graphics.fill(trackX, y, trackX + SCROLLBAR_WIDTH, bottom, GROOVE_COLOR);
+		int right = trackX + SCROLLBAR_WIDTH;
+		graphics.fill(trackX, y, right, bottom, GROOVE_COLOR);
+		// Close all four ends so the groove reads as a recessed slot instead of an open column.
+		graphics.fill(trackX, y, right, y + 1, GROOVE_BORDER_COLOR);
+		graphics.fill(trackX, bottom - 1, right, bottom, GROOVE_BORDER_COLOR);
 		graphics.fill(trackX, y, trackX + 1, bottom, GROOVE_BORDER_COLOR);
-		graphics.fill(trackX + SCROLLBAR_WIDTH - 1, y, trackX + SCROLLBAR_WIDTH, bottom, GROOVE_BORDER_COLOR);
+		graphics.fill(right - 1, y, right, bottom, GROOVE_BORDER_COLOR);
 
 		graphics.blitSprite(SCROLLER_SPRITE, trackX, thumbY(), SCROLLBAR_WIDTH, THUMB_HEIGHT);
 	}
