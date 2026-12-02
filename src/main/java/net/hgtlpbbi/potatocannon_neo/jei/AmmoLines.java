@@ -27,10 +27,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 
-/**
- * Builds the text lines shown inside the JEI recipe page, one line per attribute,
- * in the order the attributes are declared by Create's codec.
- */
+
 public final class AmmoLines {
 
 	private AmmoLines() {
@@ -42,22 +39,22 @@ public final class AmmoLines {
 
 		lines.add(line("items", joinItems(recipe.items())));
 		lines.add(line("reload_ticks", Integer.toString(type.reloadTicks())));
+		lines.add(line("damage_type", describeDamageType(recipe.damageType())));
 		lines.add(line("damage", Integer.toString(type.damage())));
-		lines.add(line("split", Integer.toString(type.split())));
+		lines.add(line("pierce", Integer.toString(recipe.pierce())));
 		lines.add(line("knockback", decimals(type.knockback())));
+		lines.add(line("split", Integer.toString(type.split())));
+		lines.add(line("spread", decimals(recipe.spreadDegrees())));
 		lines.add(line("drag", decimals(type.drag())));
 		lines.add(line("velocity_multiplier", decimals(type.velocityMultiplier())));
 		lines.add(line("gravity_multiplier", decimals(type.gravityMultiplier())));
-		lines.add(line("sound_pitch", decimals(type.soundPitch())));
-		lines.add(line("sticky", bool(type.sticky())));
-		lines.add(line("drop_stack", describeStack(type.dropStack())));
-		lines.add(line("render_mode", describeRenderMode(type.renderMode())));
 		lines.add(line("pre_entity_hit", describeEntityAction(type.preEntityHit())));
 		lines.add(line("on_entity_hit", describeEntityAction(type.onEntityHit())));
 		lines.add(line("on_block_hit", describeBlockAction(type.onBlockHit())));
-		lines.add(line("spread", decimals(recipe.spreadDegrees())));
-		lines.add(line("damage_type", describeDamageType(recipe.damageType())));
-		lines.add(line("pierce", Integer.toString(recipe.pierce())));
+		lines.add(line("sticky", bool(type.sticky())));
+		lines.add(line("sound_pitch", decimals(type.soundPitch())));
+		lines.add(line("drop_stack", describeStack(type.dropStack())));
+		lines.add(line("render_mode", describeRenderMode(type.renderMode())));
 
 		return lines;
 	}

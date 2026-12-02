@@ -210,6 +210,8 @@ public class EmiTextScrollWidget extends Widget implements IMouseEvents {
 			thumbTop = thumbY();
 		}
 		dragOffsetY = mouseY - thumbTop;
+		net.hgtlpbbi.potatocannon_neo.Potatocannon_neo.LOGGER.info(
+				"[potatocannon_neo] EMI 点击滑块：mouseY={} thumbTop={} offset={}", mouseY, thumbTop, dragOffsetY);
 		return true;
 	}
 
@@ -229,9 +231,20 @@ public class EmiTextScrollWidget extends Widget implements IMouseEvents {
 	@Override
 	public boolean onMouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
 		layout();
-		if (dragOffsetY < 0 || button != 0) {
+		if (button != 0 || maxScrollRow <= 0) {
 			dragOffsetY = -1;
 			return false;
+		}
+
+		// Not every EMI version delivers the initial click to recipe widgets, so a drag that starts
+		// on the track grabs the thumb on its own instead of requiring a preceding mouseClicked.
+		if (dragOffsetY < 0) {
+			if (!isOnScrollbar((int) mouseX, (int) mouseY)) {
+				return false;
+			}
+			dragOffsetY = Mth.clamp((int) mouseY - thumbY(), 0, THUMB_HEIGHT - 1);
+			net.hgtlpbbi.potatocannon_neo.Potatocannon_neo.LOGGER.info(
+					"[potatocannon_neo] EMI 拖动开始：mouseY={} thumbY={} offset={}", (int) mouseY, thumbY(), dragOffsetY);
 		}
 
 		scrollRow = rowForThumbTop(mouseY - dragOffsetY);
