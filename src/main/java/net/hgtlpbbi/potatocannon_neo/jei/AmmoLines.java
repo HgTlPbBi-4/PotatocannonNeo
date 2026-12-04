@@ -16,6 +16,7 @@ import com.simibubi.create.content.equipment.potatoCannon.AllPotatoProjectileEnt
 import com.simibubi.create.content.equipment.potatoCannon.AllPotatoProjectileRenderModes;
 
 import net.hgtlpbbi.potatocannon_neo.Config;
+import net.hgtlpbbi.potatocannon_neo.ProjectileTypeData;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -35,13 +36,21 @@ public final class AmmoLines {
 
 	public static List<FormattedText> build(AmmoRecipe recipe) {
 		PotatoCannonProjectileType type = recipe.type();
-		List<FormattedText> lines = new ArrayList<>(18);
+		List<FormattedText> lines = new ArrayList<>(20);
 
 		lines.add(line("items", joinItems(recipe.items())));
+		lines.add(line("damage", Integer.toString(type.damage())));
 		lines.add(line("reload_ticks", Integer.toString(type.reloadTicks())));
 		lines.add(line("damage_type", describeDamageType(recipe.damageType())));
-		lines.add(line("damage", Integer.toString(type.damage())));
 		lines.add(line("pierce", Integer.toString(recipe.pierce())));
+		int lifetime = ProjectileTypeData.lifetimeFor(recipe.primary());
+		lines.add(lifetime > 0 ? line("lifetime", lifetime) : line("lifetime_unlimited"));
+		int burst = ProjectileTypeData.burstFor(recipe.primary());
+		if (burst > 1) {
+			lines.add(line("burst", burst, ProjectileTypeData.burstIntervalFor(recipe.primary())));
+		} else {
+			lines.add(line("burst_single", burst));
+		}
 		lines.add(line("knockback", decimals(type.knockback())));
 		lines.add(line("split", Integer.toString(type.split())));
 		lines.add(line("spread", decimals(recipe.spreadDegrees())));
@@ -60,11 +69,15 @@ public final class AmmoLines {
 	}
 
 	public static int lineCount() {
-		return 18;
+		return 20;
 	}
 
 	private static FormattedText line(String key, Object value) {
 		return Component.translatable("jei.potatocannon_neo.line." + key, value);
+	}
+
+	private static FormattedText line(String key, Object... args) {
+		return Component.translatable("jei.potatocannon_neo.line." + key, args);
 	}
 
 	private static FormattedText bool(boolean value) {

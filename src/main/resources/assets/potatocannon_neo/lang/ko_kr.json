@@ -16,7 +16,7 @@
   "jei.potatocannon_neo.render_mode.toward_motion": "이동 방향",
   "jei.potatocannon_neo.render_mode.stuck_to_entity": "엔티티에 부착",
   "jei.potatocannon_neo.line.items": "아이템: %s",
-  "jei.potatocannon_neo.line.reload_ticks": "재장전 시간/틱: %s",
+  "jei.potatocannon_neo.line.reload_ticks": "재장전 시간: %s틱",
   "jei.potatocannon_neo.line.damage": "총 피해: %s",
   "jei.potatocannon_neo.line.split": "탄환 수: %s",
   "jei.potatocannon_neo.line.knockback": "밀쳐내기 배율: %s",
@@ -32,5 +32,9 @@
   "jei.potatocannon_neo.line.on_block_hit": "블록 적중 시: %s",
   "jei.potatocannon_neo.line.spread": "확산: %s",
   "jei.potatocannon_neo.line.damage_type": "피해 유형: %s",
-  "jei.potatocannon_neo.line.pierce": "관통: %s"
+  "jei.potatocannon_neo.line.pierce": "관통: %s",
+  "jei.potatocannon_neo.line.burst": "연사: %s발, 간격 %s틱",
+  "jei.potatocannon_neo.line.burst_single": "연사: %s발",
+  "jei.potatocannon_neo.line.lifetime": "최대 수명: %s틱",
+  "jei.potatocannon_neo.line.lifetime_unlimited": "최대 수명: 무제한"
 }

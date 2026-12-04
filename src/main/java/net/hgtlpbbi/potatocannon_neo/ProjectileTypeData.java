@@ -51,6 +51,11 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * {@code pierce} 是这颗弹丸最多能<b>额外</b>穿透几个目标：0 是原版（第一个目标就停下），1 表示打中一个
  * 之后还能继续飞、再打中第二个。只接受非负整数，没有上限（负数按 0 处理），没写就是 0。
  * <p>
+ * {@code burst} 与 {@code burst_interval_ticks} 用于连发：{@code burst} 是一次扳机总共打出几发（含首发，
+ * 缺省 1 即不连发，上限 200），{@code burst_interval_ticks} 是相邻两发的间隔刻数（缺省 2，0 表示同一刻齐射，
+ * 上限 200）。整轮的弹药与耐久只在第一发扣除，伤害按 {@code 总伤 /(分裂数 × 连发数)} 摊到每颗弹丸上，
+ * 第二发起不再产生掉落与回收。
+ * <p>
  * {@code items} 支持单条字符串或字符串数组；tag 写法（{@code "#minecraft:..."}）不支持，会跳过并告警。
  * 监听器注册在 {@link AddReloadListenerEvent} 上，{@code /reload} 之后新值立刻生效。
  */
@@ -62,8 +67,16 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
 
     private static final Gson GSON = new Gson();
 
-    /** 单个弹种文件里我们关心的三个自定义字段，缺哪个哪个就是 null。 */
-    private record Entry(Double spreadDegrees, ResourceLocation damageType, Integer pierce) {
+    /** 连发次数上限，防止数据包写一个天文数字把服务端卡死。 */
+    public static final int MAX_BURST = 200;
+    /** 连发间隔上限（刻）。 */
+    public static final int MAX_BURST_INTERVAL = 200;
+    /** 没写 {@code burst_interval_ticks} 时的默认间隔。 */
+    public static final int DEFAULT_BURST_INTERVAL = 2;
+
+    /** 单个弹种文件里我们关心的自定义字段，缺哪个哪个就是 null。 */
+    private record Entry(Double spreadDegrees, ResourceLocation damageType, Integer pierce,
+        Integer burst, Integer burstIntervalTicks, Integer lifetimeTicks) {
     }
 
     /** 物品 id → 自定义字段。reload 时整体替换。 */
@@ -87,6 +100,9 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
         int withSpread = 0;
         int withDamageType = 0;
         int withPierce = 0;
+        int withBurst = 0;
+        int withBurstInterval = 0;
+        int withLifetime = 0;
 
         for (Map.Entry<ResourceLocation, JsonElement> entry : files.entrySet()) {
             if (!entry.getValue().isJsonObject()) {
@@ -98,8 +114,12 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
             Double degrees = readSpread(object, entry.getKey());
             ResourceLocation damageType = readDamageType(object, entry.getKey());
             Integer pierce = readPierce(object, entry.getKey());
-            if (degrees == null && damageType == null && pierce == null) {
-                // 三个自定义字段都没写，不是错误，也不需要建表
+            Integer burst = readBurst(object, entry.getKey());
+            Integer burstInterval = readBurstInterval(object, entry.getKey());
+            Integer lifetime = readLifetime(object, entry.getKey());
+            if (degrees == null && damageType == null && pierce == null && burst == null
+                && burstInterval == null && lifetime == null) {
+                // 自定义字段一个都没写，不是错误，也不需要建表
                 continue;
             }
             if (degrees != null) {
@@ -111,8 +131,17 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
             if (pierce != null) {
                 withPierce++;
             }
+            if (burst != null) {
+                withBurst++;
+            }
+            if (burstInterval != null) {
+                withBurstInterval++;
+            }
+            if (lifetime != null) {
+                withLifetime++;
+            }
 
-            Entry value = new Entry(degrees, damageType, pierce);
+            Entry value = new Entry(degrees, damageType, pierce, burst, burstInterval, lifetime);
             for (ResourceLocation item : readItems(object, entry.getKey())) {
                 Entry previous = parsed.put(item, value);
                 if (previous != null && !previous.equals(value)) {
@@ -123,9 +152,20 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
         }
 
         byItem = Map.copyOf(parsed);
+        if (withLifetime > 0) {
+            java.util.List<String> details = new java.util.ArrayList<>();
+            byItem.forEach((item, value) -> {
+                if (value.lifetimeTicks() != null) {
+                    details.add(item + "=" + value.lifetimeTicks() + "刻");
+                }
+            });
+            details.sort(null);
+            Potatocannon_neo.LOGGER.info("[potatocannon_neo] lifetime 明细：{}", String.join("，", details));
+        }
         Potatocannon_neo.LOGGER.info(
-            "[potatocannon_neo] 弹种数据已加载：{} 个物品（spread {} 项，damage_type {} 项，pierce {} 项），兜底散布 {} 度",
-            byItem.size(), withSpread, withDamageType, withPierce, fallbackDegrees);
+            "[potatocannon_neo] 弹种数据已加载：{} 个物品（spread {} 项，damage_type {} 项，pierce {} 项，burst {} 项，burst_interval {} 项，lifetime {} 项），兜底散布 {} 度",
+            byItem.size(), withSpread, withDamageType, withPierce, withBurst, withBurstInterval,
+            withLifetime, fallbackDegrees);
     }
 
     /** 读取 {@code spread}：缺字段返回 null，超出 0~80 度钳位。 */
@@ -159,6 +199,75 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
         }
         if (raw < 0) {
             Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 pierce={} 为负数，按 0 处理",
+                source, raw);
+            return 0;
+        }
+        return raw;
+    }
+
+    /** 读取 {@code burst}：缺字段返回 null，小于 1 按 1，超过 200 钳位。 */
+    private static Integer readBurst(JsonObject object, ResourceLocation source) {
+        JsonElement element = object.get("burst");
+        if (element == null || !element.isJsonPrimitive()) {
+            return null;
+        }
+        int raw;
+        try {
+            raw = element.getAsInt();
+        } catch (RuntimeException exception) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 burst={} 不是整数，已忽略",
+                source, element);
+            return null;
+        }
+        int value = Math.max(1, Math.min(MAX_BURST, raw));
+        if (value != raw) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 burst={} 超出 1~{}，已钳位",
+                source, raw, MAX_BURST);
+        }
+        return value;
+    }
+
+    /** 读取 {@code burst_interval_ticks}：缺字段返回 null，钳位在 0~200 刻。 */
+    private static Integer readBurstInterval(JsonObject object, ResourceLocation source) {
+        JsonElement element = object.get("burst_interval_ticks");
+        if (element == null || !element.isJsonPrimitive()) {
+            return null;
+        }
+        int raw;
+        try {
+            raw = element.getAsInt();
+        } catch (RuntimeException exception) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 burst_interval_ticks={} 不是整数，已忽略",
+                source, element);
+            return null;
+        }
+        int value = Math.max(0, Math.min(MAX_BURST_INTERVAL, raw));
+        if (value != raw) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 burst_interval_ticks={} 超出 0~{}，已钳位",
+                source, raw, MAX_BURST_INTERVAL);
+        }
+        return value;
+    }
+
+    /** 读取 {@code lifetime}（兼容别名 {@code lifetime_ticks}）：缺字段返回 null，0 表示不限，负数按 0。 */
+    private static Integer readLifetime(JsonObject object, ResourceLocation source) {
+        JsonElement element = object.get("lifetime");
+        if (element == null || !element.isJsonPrimitive()) {
+            element = object.get("lifetime_ticks");
+        }
+        if (element == null || !element.isJsonPrimitive()) {
+            return null;
+        }
+        int raw;
+        try {
+            raw = element.getAsInt();
+        } catch (RuntimeException exception) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 lifetime={} 不是整数，已忽略",
+                source, element);
+            return null;
+        }
+        if (raw < 0) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 lifetime={} 为负数，按 0（不限）处理",
                 source, raw);
             return 0;
         }
@@ -252,6 +361,25 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
         return entry.spreadDegrees();
     }
 
+    /** 这份弹种文件里是否显式写了 {@code spread}（没写时为 false）。 */
+    public static boolean hasSpread(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        return entry != null && entry.spreadDegrees() != null;
+    }
+
+    /**
+     * 实际生效的散布半角（度）。
+     *
+     * <p>散弹（{@code split > 1}）没写时回落到配置项的兜底角度，用来复刻原版的环形弹幕；
+     * 单发弹（{@code split <= 1}）原版是零散布，所以没写时恒为 0，只有显式写了才有偏转。
+     */
+    public static double effectiveDegreesFor(ItemStack stack, int split) {
+        if (split <= 1 && !hasSpread(stack)) {
+            return 0.0;
+        }
+        return degreesFor(stack);
+    }
+
     /** 取这个弹丸对应的伤害类型 id；没配则返回 null（由调用方回落到配置项）。 */
     public static ResourceLocation damageTypeFor(ItemStack stack) {
         Entry entry = entryFor(stack);
@@ -265,5 +393,32 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
             return 0;
         }
         return entry.pierce();
+    }
+
+    /** 取这个弹种一次扳机总共打几发（含首发）；没配则返回 1（不连发）。 */
+    public static int burstFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        if (entry == null || entry.burst() == null) {
+            return 1;
+        }
+        return Math.max(1, entry.burst());
+    }
+
+    /** 取连发相邻两发的间隔刻数；没配则返回 {@link #DEFAULT_BURST_INTERVAL}。 */
+    public static int burstIntervalFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        if (entry == null || entry.burstIntervalTicks() == null) {
+            return DEFAULT_BURST_INTERVAL;
+        }
+        return Math.max(0, entry.burstIntervalTicks());
+    }
+
+    /** 取弹丸最长存活刻数；0 表示不限（原版行为）。 */
+    public static int lifetimeFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        if (entry == null || entry.lifetimeTicks() == null) {
+            return 0;
+        }
+        return Math.max(0, entry.lifetimeTicks());
     }
 }

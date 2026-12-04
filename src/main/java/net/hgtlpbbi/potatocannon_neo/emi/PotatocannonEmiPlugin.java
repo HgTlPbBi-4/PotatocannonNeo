@@ -99,7 +99,7 @@ public class PotatocannonEmiPlugin implements EmiPlugin {
 		}
 
 		ItemStack primary = stacks.get(0);
-		double spreadDegrees = ProjectileTypeData.degreesFor(primary);
+		double spreadDegrees = ProjectileTypeData.effectiveDegreesFor(primary, type.split());
 		ResourceLocation damageType = ProjectileTypeData.damageTypeFor(primary);
 		if (damageType == null) {
 			damageType = Config.defaultDamageType;

@@ -11,11 +11,17 @@ import com.simibubi.create.content.equipment.potatoCannon.PotatoProjectileEntity
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+import net.hgtlpbbi.potatocannon_neo.BurstContext;
 import net.hgtlpbbi.potatocannon_neo.Config;
 import net.hgtlpbbi.potatocannon_neo.Potatocannon_neo;
+import net.hgtlpbbi.potatocannon_neo.ProjectileDropControl;
 import net.hgtlpbbi.potatocannon_neo.ProjectileTypeData;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -58,6 +64,12 @@ public abstract class PotatoCannonItemMixin {
 
     private static final String TARGET_ADD_FRESH_ENTITY =
         "Lnet/minecraft/world/level/Level;addFreshEntity(Lnet/minecraft/world/entity/Entity;)Z";
+
+    private static final String TARGET_SHRINK = "Lnet/minecraft/world/item/ItemStack;shrink(I)V";
+
+    private static final String TARGET_HURT_AND_BREAK =
+        "Lnet/minecraft/world/item/ItemStack;hurtAndBreak(ILnet/minecraft/world/entity/LivingEntity;"
+            + "Lnet/minecraft/world/entity/EquipmentSlot;)V";
 
     private static final double TWO_PI = Math.PI * 2.0;
 
@@ -105,19 +117,47 @@ public abstract class PotatoCannonItemMixin {
      */
     @WrapOperation(method = METHOD_USE, at = @At(value = "INVOKE", target = TARGET_ADD_FRESH_ENTITY))
     private static boolean pcn$spread(Level level, Entity entity, Operation<Boolean> original) {
-        if (Config.spreadMode != Config.SpreadMode.KEEP && entity instanceof PotatoProjectileEntity projectile) {
-            applySpread(projectile);
+        if (entity instanceof PotatoProjectileEntity projectile) {
+            if (Config.spreadMode != Config.SpreadMode.KEEP) {
+                applySpread(projectile);
+            }
+            if (BurstContext.replaying()) {
+                // 连发的后续几轮：只参与伤害分摊，不再掉落 drop_stack、也不再回收
+                ((ProjectileDropControl) projectile).pcn$setSuppressDrops(true);
+            } else if (projectile.getOwner() instanceof ServerPlayer shooter) {
+                // 用真实弹药栈判断连发次数；同一 tick 内的多颗弹丸只会排一次队
+                BurstContext.noteVolley(shooter, projectile.getItem());
+            }
         }
         return original.call(level, entity);
     }
 
-    private static void applySpread(PotatoProjectileEntity projectile) {
-        PotatoCannonProjectileType type = projectile.getProjectileType();
-        if (type == null || type.split() <= 1) {
-            // 按约定只接管散弹弹种，单发弹种即使写了数据包也不生效
+    /** 连发的后续几轮不再消耗弹药：一次扳机只扣 1 个。 */
+    @WrapOperation(method = METHOD_USE, at = @At(value = "INVOKE", target = TARGET_SHRINK))
+    private static void pcn$keepAmmo(ItemStack self, int amount, Operation<Void> original) {
+        if (BurstContext.replaying()) {
             return;
         }
-        double degrees = ProjectileTypeData.degreesFor(projectile.getItem());
+        original.call(self, amount);
+    }
+
+    /** 连发的后续几轮不再消耗耐久。 */
+    @WrapOperation(method = METHOD_USE, at = @At(value = "INVOKE", target = TARGET_HURT_AND_BREAK))
+    private static void pcn$keepDurability(ItemStack self, int amount, LivingEntity holder, EquipmentSlot slot,
+        Operation<Void> original) {
+        if (BurstContext.replaying()) {
+            return;
+        }
+        original.call(self, amount, holder, slot);
+    }
+
+    private static void applySpread(PotatoProjectileEntity projectile) {
+        PotatoCannonProjectileType type = projectile.getProjectileType();
+        if (type == null) {
+            return;
+        }
+        // 散弹没写 spread 时用配置的兜底角度（复刻原版环）；单发没写时视为 0，只有显式配置才有偏转
+        double degrees = ProjectileTypeData.effectiveDegreesFor(projectile.getItem(), type.split());
         if (degrees <= 0.0) {
             return;
         }

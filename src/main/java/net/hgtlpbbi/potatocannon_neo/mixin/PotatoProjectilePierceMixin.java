@@ -15,6 +15,7 @@ import com.simibubi.create.content.equipment.potatoCannon.PotatoProjectileEntity
 
 import net.hgtlpbbi.potatocannon_neo.Config;
 import net.hgtlpbbi.potatocannon_neo.Potatocannon_neo;
+import net.hgtlpbbi.potatocannon_neo.ProjectileDropControl;
 import net.hgtlpbbi.potatocannon_neo.ProjectileTypeData;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -32,7 +33,21 @@ import net.minecraft.world.phys.EntityHitResult;
  * 时跳过，否则每穿一个目标就回收一份物品，等于无限弹药。
  */
 @Mixin(PotatoProjectileEntity.class)
-public abstract class PotatoProjectilePierceMixin {
+public abstract class PotatoProjectilePierceMixin implements ProjectileDropControl {
+
+	/** 连发后续轮次的弹丸：命中时不要掉落、也不要走「土豆回收」。 */
+	@Unique
+	private boolean pcn$suppressDrops;
+
+	@Override
+	public void pcn$setSuppressDrops(boolean suppress) {
+		pcn$suppressDrops = suppress;
+	}
+
+	@Override
+	public boolean pcn$getSuppressDrops() {
+		return pcn$suppressDrops;
+	}
 
     @Unique
     private static final String TARGET_KILL =
@@ -106,7 +121,7 @@ public abstract class PotatoProjectilePierceMixin {
 
     @WrapOperation(method = "onHitEntity", at = @At(value = "INVOKE", target = TARGET_RECOVER_ITEM))
     private void pcn$maybeRecoverItem(PotatoProjectileEntity self, Operation<Void> original) {
-        if (pcn$pierceLeft > 0 || pcn$keepFlying) {
+        if (pcn$suppressDrops || pcn$pierceLeft > 0 || pcn$keepFlying) {
             return;
         }
         original.call(self);
@@ -115,7 +130,7 @@ public abstract class PotatoProjectilePierceMixin {
     @WrapOperation(method = "onHitEntity", at = @At(value = "INVOKE", target = TARGET_SPAWN_AT_LOCATION))
     private ItemEntity pcn$maybeSpawnAtLocation(PotatoProjectileEntity self, ItemStack stack,
         Operation<ItemEntity> original) {
-        if (pcn$pierceLeft > 0 || pcn$keepFlying) {
+        if (pcn$suppressDrops || pcn$pierceLeft > 0 || pcn$keepFlying) {
             return null;
         }
         return original.call(self, stack);

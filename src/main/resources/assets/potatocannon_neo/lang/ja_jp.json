@@ -16,7 +16,7 @@
   "jei.potatocannon_neo.render_mode.toward_motion": "トゥワード モーション",
   "jei.potatocannon_neo.render_mode.stuck_to_entity": "スタック トゥ エンティティ",
   "jei.potatocannon_neo.line.items": "アイテムズ: %s",
-  "jei.potatocannon_neo.line.reload_ticks": "リロード タイム/ティックス: %s",
+  "jei.potatocannon_neo.line.reload_ticks": "リロード タイム: %sティックス",
   "jei.potatocannon_neo.line.damage": "トータル ダメージ: %s",
   "jei.potatocannon_neo.line.split": "プロジェクタイル カウント: %s",
   "jei.potatocannon_neo.line.knockback": "ノックバック マルチプライヤー: %s",
@@ -32,5 +32,9 @@
   "jei.potatocannon_neo.line.on_block_hit": "オン ブロック ヒット: %s",
   "jei.potatocannon_neo.line.spread": "スプレッド: %s",
   "jei.potatocannon_neo.line.damage_type": "ダメージ タイプ: %s",
-  "jei.potatocannon_neo.line.pierce": "ピアース: %s"
+  "jei.potatocannon_neo.line.pierce": "ピアース: %s",
+  "jei.potatocannon_neo.line.burst": "バースト: %sショッツ、インターバル %sティックス",
+  "jei.potatocannon_neo.line.burst_single": "バースト: %sショット",
+  "jei.potatocannon_neo.line.lifetime": "マックス ライフタイム: %sティックス",
+  "jei.potatocannon_neo.line.lifetime_unlimited": "マックス ライフタイム: アンリミテッド"
 }

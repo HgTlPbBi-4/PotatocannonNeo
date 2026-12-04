@@ -6,7 +6,8 @@
   "mixins": [
     "PotatoCannonItemMixin",
     "PotatoProjectileEntityMixin",
-    "PotatoProjectilePierceMixin"
+    "PotatoProjectilePierceMixin",
+    "PotatoProjectileLifetimeMixin"
   ],
   "client": [
     "client.MinecraftMixin"
