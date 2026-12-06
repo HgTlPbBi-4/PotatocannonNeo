@@ -106,6 +106,13 @@ public class Config {
             "单个弹种可以用数据包字段 \"explosion_damages_shooter\" 覆盖这里的默认值。")
         .define("explosionDamagesShooter", false);
 
+    private static final ModConfigSpec.BooleanValue COMPACT_INFO = BUILDER
+        .comment("压缩 JEI/EMI 页面里的信息：只显示非默认值。",
+            "开启后会隐藏：穿透 0、子弹数量 1、连发 1发、命中实体前/命中实体/命中方块/掉落 为空、音调，",
+            "以及爆炸半径为 0 时的全部爆炸字段。",
+            "最大存在时间与散布半角始终显示。")
+        .define("compactInfo", true);
+
     private static final ResourceLocation POTATO_CANNON_TYPE = ResourceLocation.tryParse("create:potato_cannon");
 
     static final ModConfigSpec SPEC = BUILDER.build();
@@ -123,6 +130,7 @@ public class Config {
     public static boolean bypassClickDelay = true;
     public static int clickDelayTicks = 0;
     public static boolean explosionDamagesShooter = false;
+    public static boolean compactInfo = true;
 
     public static void onLoad(final ModConfigEvent event) {
         // ModConfigEvent 对每个模组的每份配置都会触发，只处理属于我们自己的那份
@@ -142,6 +150,7 @@ public class Config {
         bypassClickDelay = BYPASS_CLICK_DELAY.get();
         clickDelayTicks = CLICK_DELAY_TICKS.get();
         explosionDamagesShooter = EXPLOSION_DAMAGES_SHOOTER.get();
+        compactInfo = COMPACT_INFO.get();
     }
 
     /** 配置里写错 id 时告警并回落 create:potato_cannon，不让游戏崩。 */

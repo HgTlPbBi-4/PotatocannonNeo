@@ -41,7 +41,7 @@
   "jei.potatocannon_neo.line.explosion_chance": "エクスプロージョン チャンス: %s",
   "jei.potatocannon_neo.line.explosion_damage_multiplier": "エクスプロージョン ダメージ マルチプライヤー: %s",
   "jei.potatocannon_neo.line.explosion_damage_type": "エクスプロージョン ダメージ タイプ: %s",
-  "jei.potatocannon_neo.line.explosion_breaks_blocks": "ブレイクス ブロックス: %s",
+  "jei.potatocannon_neo.line.explosion_breaks_blocks": "エクスプロージョン ブレイクス ブロックス: %s",
   "jei.potatocannon_neo.line.explosion_fire": "イグナイツ ファイア: %s",
   "jei.potatocannon_neo.line.explosion_damages_shooter": "ハーツ シューター: %s"
 }

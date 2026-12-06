@@ -36,49 +36,70 @@ public final class AmmoLines {
 
 	public static List<FormattedText> build(AmmoRecipe recipe) {
 		PotatoCannonProjectileType type = recipe.type();
+		ItemStack primary = recipe.primary();
+		boolean compact = Config.compactInfo;
 		List<FormattedText> lines = new ArrayList<>(27);
 
 		lines.add(line("items", joinItems(recipe.items())));
 		lines.add(line("damage", Integer.toString(type.damage())));
 		lines.add(line("reload_ticks", Integer.toString(type.reloadTicks())));
 		lines.add(line("damage_type", describeDamageType(recipe.damageType())));
-		lines.add(line("pierce", Integer.toString(recipe.pierce())));
-		int lifetime = ProjectileTypeData.lifetimeFor(recipe.primary());
+		if (!compact || recipe.pierce() != 0) {
+			lines.add(line("pierce", Integer.toString(recipe.pierce())));
+		}
+		int lifetime = ProjectileTypeData.lifetimeFor(primary);
 		lines.add(lifetime > 0 ? line("lifetime", lifetime) : line("lifetime_unlimited"));
-		int burst = ProjectileTypeData.burstFor(recipe.primary());
+		int burst = ProjectileTypeData.burstFor(primary);
 		if (burst > 1) {
-			lines.add(line("burst", burst, ProjectileTypeData.burstIntervalFor(recipe.primary())));
-		} else {
+			lines.add(line("burst", burst, ProjectileTypeData.burstIntervalFor(primary)));
+		} else if (!compact) {
 			lines.add(line("burst_single", burst));
 		}
 		lines.add(line("knockback", decimals(type.knockback())));
-		lines.add(line("split", Integer.toString(type.split())));
+		if (!compact || type.split() != 1) {
+			lines.add(line("split", Integer.toString(type.split())));
+		}
 		lines.add(line("spread", decimals(recipe.spreadDegrees())));
 		lines.add(line("drag", decimals(type.drag())));
 		lines.add(line("velocity_multiplier", decimals(type.velocityMultiplier())));
 		lines.add(line("gravity_multiplier", decimals(type.gravityMultiplier())));
-		lines.add(line("pre_entity_hit", describeEntityAction(type.preEntityHit())));
-		lines.add(line("on_entity_hit", describeEntityAction(type.onEntityHit())));
-		lines.add(line("on_block_hit", describeBlockAction(type.onBlockHit())));
+		addOptional(lines, "pre_entity_hit", describeEntityAction(type.preEntityHit()), compact);
+		addOptional(lines, "on_entity_hit", describeEntityAction(type.onEntityHit()), compact);
+		addOptional(lines, "on_block_hit", describeBlockAction(type.onBlockHit()), compact);
 		lines.add(line("sticky", bool(type.sticky())));
-		lines.add(line("sound_pitch", decimals(type.soundPitch())));
-		lines.add(line("drop_stack", describeStack(type.dropStack())));
+		if (!compact) {
+			lines.add(line("sound_pitch", decimals(type.soundPitch())));
+		}
+		addOptional(lines, "drop_stack", describeStack(type.dropStack()), compact);
 		lines.add(line("render_mode", describeRenderMode(type.renderMode())));
 
-		ItemStack primary = recipe.primary();
-		lines.add(line("explosion_radius", decimals(ProjectileTypeData.explosionRadiusFor(primary))));
-		lines.add(line("explosion_chance", percent(ProjectileTypeData.explosionChanceFor(primary))));
-		lines.add(line("explosion_damage_multiplier",
-			decimals(ProjectileTypeData.explosionDamageMultiplierFor(primary))));
-		lines.add(line("explosion_damage_type",
-			describeExplosionDamageType(ProjectileTypeData.explosionDamageTypeFor(primary))));
-		lines.add(line("explosion_breaks_blocks",
-			bool(ProjectileTypeData.explosionBreaksBlocksFor(primary))));
-		lines.add(line("explosion_fire", bool(ProjectileTypeData.explosionFireFor(primary))));
-		lines.add(line("explosion_damages_shooter",
-			bool(ProjectileTypeData.explosionDamagesShooterFor(primary, Config.explosionDamagesShooter))));
+		double explosionRadius = ProjectileTypeData.explosionRadiusFor(primary);
+		if (!compact || explosionRadius > 0.0) {
+			lines.add(line("explosion_radius", decimals(explosionRadius)));
+			lines.add(line("explosion_chance", percent(ProjectileTypeData.explosionChanceFor(primary))));
+			lines.add(line("explosion_damage_multiplier",
+				decimals(ProjectileTypeData.explosionDamageMultiplierFor(primary))));
+			lines.add(line("explosion_damage_type",
+				describeExplosionDamageType(ProjectileTypeData.explosionDamageTypeFor(primary))));
+			lines.add(line("explosion_breaks_blocks",
+				bool(ProjectileTypeData.explosionBreaksBlocksFor(primary))));
+			lines.add(line("explosion_fire", bool(ProjectileTypeData.explosionFireFor(primary))));
+			lines.add(line("explosion_damages_shooter",
+				bool(ProjectileTypeData.explosionDamagesShooterFor(primary, Config.explosionDamagesShooter))));
+		}
 
 		return lines;
+	}
+
+	/**
+	 * 可选行：有值就加；没有值时只有非压缩模式才补一条 {@code -}。
+	 */
+	private static void addOptional(List<FormattedText> lines, String key, FormattedText value, boolean compact) {
+		if (value != null) {
+			lines.add(line(key, value));
+		} else if (!compact) {
+			lines.add(line(key, "-"));
+		}
 	}
 
 	public static int lineCount() {
@@ -114,7 +135,7 @@ public final class AmmoLines {
 
 	private static FormattedText describeStack(ItemStack stack) {
 		if (stack == null || stack.isEmpty()) {
-			return Component.literal("-");
+			return null;
 		}
 		MutableComponent name = stack.getHoverName()
 			.copy();
@@ -164,7 +185,7 @@ public final class AmmoLines {
 
 	private static FormattedText describeEntityAction(Optional<PotatoProjectileEntityHitAction> optional) {
 		if (optional == null || optional.isEmpty()) {
-			return Component.literal("-");
+			return null;
 		}
 		PotatoProjectileEntityHitAction action = optional.get();
 
@@ -196,7 +217,7 @@ public final class AmmoLines {
 
 	private static FormattedText describeBlockAction(Optional<PotatoProjectileBlockHitAction> optional) {
 		if (optional == null || optional.isEmpty()) {
-			return Component.literal("-");
+			return null;
 		}
 		PotatoProjectileBlockHitAction action = optional.get();
 

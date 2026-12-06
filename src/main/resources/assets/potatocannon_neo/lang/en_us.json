@@ -41,7 +41,7 @@
   "jei.potatocannon_neo.line.explosion_chance": "Explosion chance: %s",
   "jei.potatocannon_neo.line.explosion_damage_multiplier": "Explosion damage multiplier: %s",
   "jei.potatocannon_neo.line.explosion_damage_type": "Explosion damage type: %s",
-  "jei.potatocannon_neo.line.explosion_breaks_blocks": "Breaks blocks: %s",
+  "jei.potatocannon_neo.line.explosion_breaks_blocks": "Explosion breaks blocks: %s",
   "jei.potatocannon_neo.line.explosion_fire": "Ignites fire: %s",
   "jei.potatocannon_neo.line.explosion_damages_shooter": "Hurts shooter: %s"
 }
