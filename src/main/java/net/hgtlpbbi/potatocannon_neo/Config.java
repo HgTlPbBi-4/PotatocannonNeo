@@ -113,6 +113,12 @@ public class Config {
             "最大存在时间与散布半角始终显示。")
         .define("compactInfo", true);
 
+    private static final ModConfigSpec.BooleanValue DRILL_EFFECT_THROTTLE = BUILDER
+        .comment("钻地方块时的破坏粒子/音效是否节流。",
+            "true（默认）：同一发弹丸每刻最多播一次，钻穿整面墙时不会吵成一片；",
+            "false：每钻掉一格都播一次，和机械动力的钻头完全一样。")
+        .define("drillEffectThrottle", true);
+
     private static final ResourceLocation POTATO_CANNON_TYPE = ResourceLocation.tryParse("create:potato_cannon");
 
     static final ModConfigSpec SPEC = BUILDER.build();
@@ -131,6 +137,7 @@ public class Config {
     public static int clickDelayTicks = 0;
     public static boolean explosionDamagesShooter = false;
     public static boolean compactInfo = true;
+    public static boolean drillEffectThrottle = true;
 
     public static void onLoad(final ModConfigEvent event) {
         // ModConfigEvent 对每个模组的每份配置都会触发，只处理属于我们自己的那份
@@ -151,6 +158,7 @@ public class Config {
         clickDelayTicks = CLICK_DELAY_TICKS.get();
         explosionDamagesShooter = EXPLOSION_DAMAGES_SHOOTER.get();
         compactInfo = COMPACT_INFO.get();
+        drillEffectThrottle = DRILL_EFFECT_THROTTLE.get();
     }
 
     /** 配置里写错 id 时告警并回落 create:potato_cannon，不让游戏崩。 */

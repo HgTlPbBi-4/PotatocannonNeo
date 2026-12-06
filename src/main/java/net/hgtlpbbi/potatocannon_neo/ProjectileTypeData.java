@@ -78,7 +78,8 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
     private record Entry(Double spreadDegrees, ResourceLocation damageType, Integer pierce,
         Integer burst, Integer burstIntervalTicks, Integer lifetimeTicks, Double explosionRadius,
         Double explosionChance, Double explosionDamageMultiplier, ResourceLocation explosionDamageType,
-        Boolean explosionFire, Boolean explosionBreaksBlocks, Boolean explosionDamagesShooter) {
+        Boolean explosionFire, Boolean explosionBreaksBlocks, Boolean explosionDamagesShooter,
+        Double drill, Boolean drillDrops, Integer drillMaxBlocks) {
 
         /** 所有自定义字段都缺省时返回 true，这样的文件不需要建表。 */
         boolean isEmpty() {
@@ -86,7 +87,8 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
                 && burstIntervalTicks == null && lifetimeTicks == null && explosionRadius == null
                 && explosionChance == null && explosionDamageMultiplier == null
                 && explosionDamageType == null && explosionFire == null && explosionBreaksBlocks == null
-                && explosionDamagesShooter == null;
+                && explosionDamagesShooter == null && drill == null && drillDrops == null
+                && drillMaxBlocks == null;
         }
     }
 
@@ -115,6 +117,7 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
         int withBurstInterval = 0;
         int withLifetime = 0;
         int withExplosion = 0;
+        int withDrill = 0;
 
         for (Map.Entry<ResourceLocation, JsonElement> entry : files.entrySet()) {
             if (!entry.getValue().isJsonObject()) {
@@ -136,7 +139,10 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
                 readExplosionDamageType(object, entry.getKey()),
                 readExplosionFire(object, entry.getKey()),
                 readExplosionBreaksBlocks(object, entry.getKey()),
-                readExplosionDamagesShooter(object, entry.getKey()));
+                readExplosionDamagesShooter(object, entry.getKey()),
+                readDrill(object, entry.getKey()),
+                readBoolean(object, "drill_drops", entry.getKey()),
+                readDrillMaxBlocks(object, entry.getKey()));
             if (value.isEmpty()) {
                 // 自定义字段一个都没写，不是错误，也不需要建表
                 continue;
@@ -165,6 +171,9 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
                 || value.explosionDamagesShooter() != null) {
                 withExplosion++;
             }
+            if (value.drill() != null || value.drillDrops() != null || value.drillMaxBlocks() != null) {
+                withDrill++;
+            }
 
             for (ResourceLocation item : readItems(object, entry.getKey())) {
                 Entry previous = parsed.put(item, value);
@@ -187,9 +196,9 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
             Potatocannon_neo.LOGGER.info("[potatocannon_neo] lifetime 明细：{}", String.join("，", details));
         }
         Potatocannon_neo.LOGGER.info(
-            "[potatocannon_neo] 弹种数据已加载：{} 个物品（spread {} 项，damage_type {} 项，pierce {} 项，burst {} 项，burst_interval {} 项，lifetime {} 项，explosion {} 项），兜底散布 {} 度",
+            "[potatocannon_neo] 弹种数据已加载：{} 个物品（spread {} 项，damage_type {} 项，pierce {} 项，burst {} 项，burst_interval {} 项，lifetime {} 项，explosion {} 项，drill {} 项），兜底散布 {} 度",
             byItem.size(), withSpread, withDamageType, withPierce, withBurst, withBurstInterval,
-            withLifetime, withExplosion, fallbackDegrees);
+            withLifetime, withExplosion, withDrill, fallbackDegrees);
     }
 
     /** 读取 {@code spread}：缺字段返回 null，超出 0~80 度钳位。 */
@@ -400,6 +409,49 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
         return readBoolean(object, "explosion_damages_shooter", source);
     }
 
+    /** 读取 {@code drill}：缺字段返回 null，负数/NaN/无穷告警后按 0 处理。 */
+    private static Double readDrill(JsonObject object, ResourceLocation source) {
+        JsonElement element = object.get("drill");
+        if (element == null || !element.isJsonPrimitive()) {
+            return null;
+        }
+        try {
+            double raw = element.getAsDouble();
+            if (!Double.isFinite(raw)) {
+                Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 drill={} 不是有限数，按 0 处理", source, raw);
+                return 0.0;
+            }
+            if (raw < 0.0) {
+                Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 drill={} 是负数，按 0 处理", source, raw);
+                return 0.0;
+            }
+            return raw;
+        } catch (RuntimeException e) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 drill 不是数字，已忽略", source);
+            return null;
+        }
+    }
+
+    /** 读取 {@code drill_max_blocks}：缺字段返回 null，负数/解析失败告警后按 0 处理（0 = 不限）。 */
+    private static Integer readDrillMaxBlocks(JsonObject object, ResourceLocation source) {
+        JsonElement element = object.get("drill_max_blocks");
+        if (element == null || !element.isJsonPrimitive()) {
+            return null;
+        }
+        try {
+            int raw = element.getAsInt();
+            if (raw < 0) {
+                Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 drill_max_blocks={} 是负数，按 0（不限）处理",
+                    source, raw);
+                return 0;
+            }
+            return raw;
+        } catch (RuntimeException e) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 drill_max_blocks 不是整数，已忽略", source);
+            return null;
+        }
+    }
+
     /** 读取 {@code damage_type}：缺字段返回 null，非法 id 告警后返回 null。 */    private static ResourceLocation readDamageType(JsonObject object, ResourceLocation source) {
         JsonElement element = object.get("damage_type");
         if (element == null || !element.isJsonPrimitive()) {
@@ -602,5 +654,32 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
             return fallback;
         }
         return entry.explosionDamagesShooter();
+    }
+
+    /** 钻地值（总预算）；0 表示不能钻地。 */
+    public static double drillFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        if (entry == null || entry.drill() == null) {
+            return 0.0;
+        }
+        return Math.max(0.0, entry.drill());
+    }
+
+    /** 钻掉的方块是否掉落物品；没配则 true（与机械动力破坏方块的口径一致）。 */
+    public static boolean drillDropsFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        if (entry == null || entry.drillDrops() == null) {
+            return true;
+        }
+        return entry.drillDrops();
+    }
+
+    /** 最多钻穿多少格；0 表示不限。 */
+    public static int drillMaxBlocksFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        if (entry == null || entry.drillMaxBlocks() == null) {
+            return 0;
+        }
+        return Math.max(0, entry.drillMaxBlocks());
     }
 }

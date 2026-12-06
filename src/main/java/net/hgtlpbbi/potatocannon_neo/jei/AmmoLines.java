@@ -38,7 +38,7 @@ public final class AmmoLines {
 		PotatoCannonProjectileType type = recipe.type();
 		ItemStack primary = recipe.primary();
 		boolean compact = Config.compactInfo;
-		List<FormattedText> lines = new ArrayList<>(27);
+		List<FormattedText> lines = new ArrayList<>(28);
 
 		lines.add(line("items", joinItems(recipe.items())));
 		lines.add(line("damage", Integer.toString(type.damage())));
@@ -47,6 +47,7 @@ public final class AmmoLines {
 		if (!compact || recipe.pierce() != 0) {
 			lines.add(line("pierce", Integer.toString(recipe.pierce())));
 		}
+		lines.add(line("drill", plain(ProjectileTypeData.drillFor(primary))));
 		int lifetime = ProjectileTypeData.lifetimeFor(primary);
 		lines.add(lifetime > 0 ? line("lifetime", lifetime) : line("lifetime_unlimited"));
 		int burst = ProjectileTypeData.burstFor(primary);
@@ -103,7 +104,7 @@ public final class AmmoLines {
 	}
 
 	public static int lineCount() {
-		return 27;
+		return 28;
 	}
 
 	private static FormattedText line(String key, Object value) {

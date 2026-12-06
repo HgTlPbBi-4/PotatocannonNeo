@@ -8,7 +8,9 @@
     "PotatoProjectileEntityMixin",
     "PotatoProjectilePierceMixin",
     "PotatoProjectileLifetimeMixin",
-    "PotatoProjectileDebugMixin"
+    "PotatoProjectileDebugMixin",
+    "PotatoProjectileDrillMixin",
+    "EntityKillMixin"
   ],
   "client": [
     "client.MinecraftMixin"

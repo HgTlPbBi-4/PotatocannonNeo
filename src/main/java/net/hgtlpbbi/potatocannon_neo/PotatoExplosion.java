@@ -42,6 +42,15 @@ public final class PotatoExplosion {
     /** 同一个坏 id 只告警一次，避免刷屏。 */
     private static final Set<ResourceLocation> WARNED = ConcurrentHashMap.newKeySet();
 
+    /**
+     * 爆炸重入保护。
+     *
+     * <p>爆炸会伤害半径内的实体；如果这发弹丸自己（或同一次齐射的其它弹丸）被炸到，
+     * 就会走 {@code hurt -> kill -> 再爆炸} 的递归，最终 StackOverflowError。
+     * 爆炸只在服务端主线程执行，所以用一个静态布尔量就够了。
+     */
+    private static boolean exploding = false;
+
     private PotatoExplosion() {
     }
 
@@ -52,6 +61,10 @@ public final class PotatoExplosion {
      */
     public static boolean explode(PotatoProjectileEntity projectile) {
         if (!Config.enabled) {
+            return false;
+        }
+        if (exploding) {
+            // 正处于另一场爆炸的伤害结算里，不再套娃
             return false;
         }
         if (projectile.isRemoved()) {
@@ -80,11 +93,23 @@ public final class PotatoExplosion {
         float multiplier = (float) ProjectileTypeData.explosionDamageMultiplierFor(ammo);
         Vec3 center = projectile.position();
 
-        level.explode(projectile, damageSource(level, ammo, projectile, owner),
-            new Calculator(projectile, owner, damagesShooter, multiplier), center.x, center.y, center.z,
-            radius, ProjectileTypeData.explosionFireFor(ammo),
-            ProjectileTypeData.explosionBreaksBlocksFor(ammo) ? Level.ExplosionInteraction.BLOCK
-                : Level.ExplosionInteraction.NONE);
+        exploding = true;
+        try {
+            if (Config.debug) {
+                Potatocannon_neo.LOGGER.info("[potatocannon_neo] 爆炸：半径 {}，位置 {}，伤害类型 {}，破坏方块 {}，引燃 {}，伤害射手 {}",
+                    radius, center, ProjectileTypeData.explosionDamageTypeFor(ammo) == null
+                        ? ProjectileTypeData.VANILLA_EXPLOSION : ProjectileTypeData.explosionDamageTypeFor(ammo),
+                    ProjectileTypeData.explosionBreaksBlocksFor(ammo), ProjectileTypeData.explosionFireFor(ammo),
+                    damagesShooter);
+            }
+            level.explode(projectile, damageSource(level, ammo, projectile, owner),
+                new Calculator(projectile, owner, damagesShooter, multiplier), center.x, center.y, center.z,
+                radius, ProjectileTypeData.explosionFireFor(ammo),
+                ProjectileTypeData.explosionBreaksBlocksFor(ammo) ? Level.ExplosionInteraction.BLOCK
+                    : Level.ExplosionInteraction.NONE);
+        } finally {
+            exploding = false;
+        }
         return true;
     }
 
@@ -131,6 +156,11 @@ public final class PotatoExplosion {
             if (entity == this.projectile) {
                 return false;
             }
+            // 同一次齐射的其它弹丸也不炸：否则会一发接一发地连锁引爆，
+            // 既容易触发极深的递归，也没什么实际收益
+            if (entity instanceof PotatoProjectileEntity) {
+                return false;
+            }
             if (!this.damagesShooter && this.owner != null && entity == this.owner) {
                 return false;
             }
@@ -139,6 +169,11 @@ public final class PotatoExplosion {
 
         @Override
         public float getEntityDamageAmount(Explosion explosion, Entity entity) {
+            // 原版的默认实现不会回头调 shouldDamageEntity，必须在这里自己挡一次，
+            // 否则"不伤弹丸自己"的规则会被绕过，进而 hurt -> kill -> 爆炸 无限递归
+            if (!shouldDamageEntity(explosion, entity)) {
+                return 0.0f;
+            }
             float base = super.getEntityDamageAmount(explosion, entity);
             float scaled = base * this.multiplier;
             if (Float.isNaN(scaled) || Float.isInfinite(scaled)) {

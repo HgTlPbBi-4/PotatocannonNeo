@@ -43,5 +43,6 @@
   "jei.potatocannon_neo.line.explosion_damage_type": "爆炸伤害类型: %s",
   "jei.potatocannon_neo.line.explosion_breaks_blocks": "爆炸破坏方块: %s",
   "jei.potatocannon_neo.line.explosion_fire": "引燃: %s",
-  "jei.potatocannon_neo.line.explosion_damages_shooter": "爆炸自伤: %s"
+  "jei.potatocannon_neo.line.explosion_damages_shooter": "爆炸自伤: %s",
+  "jei.potatocannon_neo.line.drill": "钻地值: %s"
 }

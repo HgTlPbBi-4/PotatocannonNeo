@@ -43,5 +43,6 @@
   "jei.potatocannon_neo.line.explosion_damage_type": "폭발 피해 유형: %s",
   "jei.potatocannon_neo.line.explosion_breaks_blocks": "폭발 블록 파괴: %s",
   "jei.potatocannon_neo.line.explosion_fire": "발화: %s",
-  "jei.potatocannon_neo.line.explosion_damages_shooter": "폭발 자해: %s"
+  "jei.potatocannon_neo.line.explosion_damages_shooter": "폭발 자해: %s",
+  "jei.potatocannon_neo.line.drill": "드릴: %s"
 }

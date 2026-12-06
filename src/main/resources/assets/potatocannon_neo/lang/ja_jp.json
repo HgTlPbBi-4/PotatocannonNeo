@@ -43,5 +43,6 @@
   "jei.potatocannon_neo.line.explosion_damage_type": "エクスプロージョン ダメージ タイプ: %s",
   "jei.potatocannon_neo.line.explosion_breaks_blocks": "エクスプロージョン ブレイクス ブロックス: %s",
   "jei.potatocannon_neo.line.explosion_fire": "イグナイツ ファイア: %s",
-  "jei.potatocannon_neo.line.explosion_damages_shooter": "ハーツ シューター: %s"
+  "jei.potatocannon_neo.line.explosion_damages_shooter": "ハーツ シューター: %s",
+  "jei.potatocannon_neo.line.drill": "ドリル: %s"
 }
