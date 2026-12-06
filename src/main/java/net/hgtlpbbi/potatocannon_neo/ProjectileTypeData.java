@@ -76,7 +76,18 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
 
     /** 单个弹种文件里我们关心的自定义字段，缺哪个哪个就是 null。 */
     private record Entry(Double spreadDegrees, ResourceLocation damageType, Integer pierce,
-        Integer burst, Integer burstIntervalTicks, Integer lifetimeTicks) {
+        Integer burst, Integer burstIntervalTicks, Integer lifetimeTicks, Double explosionRadius,
+        Double explosionChance, Double explosionDamageMultiplier, ResourceLocation explosionDamageType,
+        Boolean explosionFire, Boolean explosionBreaksBlocks, Boolean explosionDamagesShooter) {
+
+        /** 所有自定义字段都缺省时返回 true，这样的文件不需要建表。 */
+        boolean isEmpty() {
+            return spreadDegrees == null && damageType == null && pierce == null && burst == null
+                && burstIntervalTicks == null && lifetimeTicks == null && explosionRadius == null
+                && explosionChance == null && explosionDamageMultiplier == null
+                && explosionDamageType == null && explosionFire == null && explosionBreaksBlocks == null
+                && explosionDamagesShooter == null;
+        }
     }
 
     /** 物品 id → 自定义字段。reload 时整体替换。 */
@@ -103,6 +114,7 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
         int withBurst = 0;
         int withBurstInterval = 0;
         int withLifetime = 0;
+        int withExplosion = 0;
 
         for (Map.Entry<ResourceLocation, JsonElement> entry : files.entrySet()) {
             if (!entry.getValue().isJsonObject()) {
@@ -111,37 +123,49 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
             }
             JsonObject object = entry.getValue().getAsJsonObject();
 
-            Double degrees = readSpread(object, entry.getKey());
-            ResourceLocation damageType = readDamageType(object, entry.getKey());
-            Integer pierce = readPierce(object, entry.getKey());
-            Integer burst = readBurst(object, entry.getKey());
-            Integer burstInterval = readBurstInterval(object, entry.getKey());
-            Integer lifetime = readLifetime(object, entry.getKey());
-            if (degrees == null && damageType == null && pierce == null && burst == null
-                && burstInterval == null && lifetime == null) {
+            Entry value = new Entry(
+                readSpread(object, entry.getKey()),
+                readDamageType(object, entry.getKey()),
+                readPierce(object, entry.getKey()),
+                readBurst(object, entry.getKey()),
+                readBurstInterval(object, entry.getKey()),
+                readLifetime(object, entry.getKey()),
+                readExplosionRadius(object, entry.getKey()),
+                readExplosionChance(object, entry.getKey()),
+                readExplosionDamageMultiplier(object, entry.getKey()),
+                readExplosionDamageType(object, entry.getKey()),
+                readExplosionFire(object, entry.getKey()),
+                readExplosionBreaksBlocks(object, entry.getKey()),
+                readExplosionDamagesShooter(object, entry.getKey()));
+            if (value.isEmpty()) {
                 // 自定义字段一个都没写，不是错误，也不需要建表
                 continue;
             }
-            if (degrees != null) {
+            if (value.spreadDegrees() != null) {
                 withSpread++;
             }
-            if (damageType != null) {
+            if (value.damageType() != null) {
                 withDamageType++;
             }
-            if (pierce != null) {
+            if (value.pierce() != null) {
                 withPierce++;
             }
-            if (burst != null) {
+            if (value.burst() != null) {
                 withBurst++;
             }
-            if (burstInterval != null) {
+            if (value.burstIntervalTicks() != null) {
                 withBurstInterval++;
             }
-            if (lifetime != null) {
+            if (value.lifetimeTicks() != null) {
                 withLifetime++;
             }
+            if (value.explosionRadius() != null || value.explosionChance() != null
+                || value.explosionDamageMultiplier() != null || value.explosionDamageType() != null
+                || value.explosionFire() != null || value.explosionBreaksBlocks() != null
+                || value.explosionDamagesShooter() != null) {
+                withExplosion++;
+            }
 
-            Entry value = new Entry(degrees, damageType, pierce, burst, burstInterval, lifetime);
             for (ResourceLocation item : readItems(object, entry.getKey())) {
                 Entry previous = parsed.put(item, value);
                 if (previous != null && !previous.equals(value)) {
@@ -163,9 +187,9 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
             Potatocannon_neo.LOGGER.info("[potatocannon_neo] lifetime 明细：{}", String.join("，", details));
         }
         Potatocannon_neo.LOGGER.info(
-            "[potatocannon_neo] 弹种数据已加载：{} 个物品（spread {} 项，damage_type {} 项，pierce {} 项，burst {} 项，burst_interval {} 项，lifetime {} 项），兜底散布 {} 度",
+            "[potatocannon_neo] 弹种数据已加载：{} 个物品（spread {} 项，damage_type {} 项，pierce {} 项，burst {} 项，burst_interval {} 项，lifetime {} 项，explosion {} 项），兜底散布 {} 度",
             byItem.size(), withSpread, withDamageType, withPierce, withBurst, withBurstInterval,
-            withLifetime, fallbackDegrees);
+            withLifetime, withExplosion, fallbackDegrees);
     }
 
     /** 读取 {@code spread}：缺字段返回 null，超出 0~80 度钳位。 */
@@ -274,8 +298,109 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
         return raw;
     }
 
-    /** 读取 {@code damage_type}：缺字段返回 null，非法 id 告警后返回 null。 */
-    private static ResourceLocation readDamageType(JsonObject object, ResourceLocation source) {
+    /** 读取浮点字段：缺字段或不是数字时返回 null。 */
+    private static Double readDouble(JsonObject object, String key, ResourceLocation source) {
+        JsonElement element = object.get(key);
+        if (element == null || !element.isJsonPrimitive()) {
+            return null;
+        }
+        try {
+            return element.getAsDouble();
+        } catch (RuntimeException exception) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 {}={} 不是数字，已忽略", source, key, element);
+            return null;
+        }
+    }
+
+    /** 读取布尔字段：缺字段或不是布尔值时返回 null。 */
+    private static Boolean readBoolean(JsonObject object, String key, ResourceLocation source) {
+        JsonElement element = object.get(key);
+        if (element == null || !element.isJsonPrimitive()) {
+            return null;
+        }
+        try {
+            return element.getAsBoolean();
+        } catch (RuntimeException exception) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 {}={} 不是布尔值，已忽略", source, key, element);
+            return null;
+        }
+    }
+
+    /** 读取 {@code explosion_radius}：缺字段返回 null；负数、NaN、无穷按 0（不爆炸）。 */
+    private static Double readExplosionRadius(JsonObject object, ResourceLocation source) {
+        Double value = readDouble(object, "explosion_radius", source);
+        if (value == null) {
+            return null;
+        }
+        if (value < 0.0 || Double.isNaN(value) || Double.isInfinite(value)) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 explosion_radius={} 非法，按 0（不爆炸）处理",
+                source, value);
+            return 0.0;
+        }
+        return value;
+    }
+
+    /** 读取 {@code explosion_chance}：缺字段返回 null，钳位在 0~1。 */
+    private static Double readExplosionChance(JsonObject object, ResourceLocation source) {
+        Double value = readDouble(object, "explosion_chance", source);
+        if (value == null) {
+            return null;
+        }
+        if (Double.isNaN(value)) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 explosion_chance=NaN，按 1.0 处理", source);
+            return 1.0;
+        }
+        double clamped = Math.max(0.0, Math.min(1.0, value));
+        if (clamped != value) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 explosion_chance={} 超出 0~1，已钳位到 {}",
+                source, value, clamped);
+        }
+        return clamped;
+    }
+
+    /** 读取 {@code explosion_damage_multiplier}：缺字段返回 null，负数、NaN 按 0。 */
+    private static Double readExplosionDamageMultiplier(JsonObject object, ResourceLocation source) {
+        Double value = readDouble(object, "explosion_damage_multiplier", source);
+        if (value == null) {
+            return null;
+        }
+        if (value < 0.0 || Double.isNaN(value) || Double.isInfinite(value)) {
+            Potatocannon_neo.LOGGER.warn(
+                "[potatocannon_neo] {} 的 explosion_damage_multiplier={} 非法，按 0（爆炸无伤害）处理", source, value);
+            return 0.0;
+        }
+        return value;
+    }
+
+    /** 读取 {@code explosion_damage_type}：缺字段返回 null，非法 id 告警后返回 null。 */
+    private static ResourceLocation readExplosionDamageType(JsonObject object, ResourceLocation source) {
+        JsonElement element = object.get("explosion_damage_type");
+        if (element == null || !element.isJsonPrimitive()) {
+            return null;
+        }
+        String text = element.getAsString();
+        ResourceLocation id = parseId(text);
+        if (id == null) {
+            Potatocannon_neo.LOGGER.warn(
+                "[potatocannon_neo] {} 的 explosion_damage_type={} 不是合法的伤害类型 id，已忽略", source, text);
+            return null;
+        }
+        return id;
+    }
+
+    private static Boolean readExplosionFire(JsonObject object, ResourceLocation source) {
+        return readBoolean(object, "explosion_fire", source);
+    }
+
+    private static Boolean readExplosionBreaksBlocks(JsonObject object, ResourceLocation source) {
+        return readBoolean(object, "explosion_breaks_blocks", source);
+    }
+
+    private static Boolean readExplosionDamagesShooter(JsonObject object, ResourceLocation source) {
+        return readBoolean(object, "explosion_damages_shooter", source);
+    }
+
+    /** 读取 {@code damage_type}：缺字段返回 null，非法 id 告警后返回 null。 */    private static ResourceLocation readDamageType(JsonObject object, ResourceLocation source) {
         JsonElement element = object.get("damage_type");
         if (element == null || !element.isJsonPrimitive()) {
             return null;
@@ -420,5 +545,62 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
             return 0;
         }
         return Math.max(0, entry.lifetimeTicks());
+    }
+
+    /** 原版爆炸伤害类型，{@code explosion_damage_type} 的默认值。 */
+    public static final ResourceLocation VANILLA_EXPLOSION = ResourceLocation.withDefaultNamespace("explosion");
+
+    /** 爆炸半径（格）；0 表示不爆炸。 */
+    public static double explosionRadiusFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        if (entry == null || entry.explosionRadius() == null) {
+            return 0.0;
+        }
+        return entry.explosionRadius();
+    }
+
+    /** 每颗弹丸触发爆炸的概率（0~1）；没配则 1.0。 */
+    public static double explosionChanceFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        if (entry == null || entry.explosionChance() == null) {
+            return 1.0;
+        }
+        return Math.max(0.0, Math.min(1.0, entry.explosionChance()));
+    }
+
+    /** 爆炸伤害倍率；没配则 1.0（原版公式）。 */
+    public static double explosionDamageMultiplierFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        if (entry == null || entry.explosionDamageMultiplier() == null) {
+            return 1.0;
+        }
+        return Math.max(0.0, entry.explosionDamageMultiplier());
+    }
+
+    /** 爆炸的伤害类型 id；没配则返回 null（调用方回落到 {@link #VANILLA_EXPLOSION}）。 */
+    public static ResourceLocation explosionDamageTypeFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        return entry == null ? null : entry.explosionDamageType();
+    }
+
+    /** 爆炸是否引燃；没配则 false。 */
+    public static boolean explosionFireFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        return entry != null && entry.explosionFire() != null && entry.explosionFire();
+    }
+
+    /** 爆炸是否破坏方块；没配则 false。 */
+    public static boolean explosionBreaksBlocksFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        return entry != null && entry.explosionBreaksBlocks() != null && entry.explosionBreaksBlocks();
+    }
+
+    /** 爆炸是否伤害射手；没配则返回 {@code fallback}（一般是配置项的值）。 */
+    public static boolean explosionDamagesShooterFor(ItemStack stack, boolean fallback) {
+        Entry entry = entryFor(stack);
+        if (entry == null || entry.explosionDamagesShooter() == null) {
+            return fallback;
+        }
+        return entry.explosionDamagesShooter();
     }
 }

@@ -36,7 +36,7 @@ public final class AmmoLines {
 
 	public static List<FormattedText> build(AmmoRecipe recipe) {
 		PotatoCannonProjectileType type = recipe.type();
-		List<FormattedText> lines = new ArrayList<>(20);
+		List<FormattedText> lines = new ArrayList<>(27);
 
 		lines.add(line("items", joinItems(recipe.items())));
 		lines.add(line("damage", Integer.toString(type.damage())));
@@ -65,11 +65,24 @@ public final class AmmoLines {
 		lines.add(line("drop_stack", describeStack(type.dropStack())));
 		lines.add(line("render_mode", describeRenderMode(type.renderMode())));
 
+		ItemStack primary = recipe.primary();
+		lines.add(line("explosion_radius", decimals(ProjectileTypeData.explosionRadiusFor(primary))));
+		lines.add(line("explosion_chance", percent(ProjectileTypeData.explosionChanceFor(primary))));
+		lines.add(line("explosion_damage_multiplier",
+			decimals(ProjectileTypeData.explosionDamageMultiplierFor(primary))));
+		lines.add(line("explosion_damage_type",
+			describeExplosionDamageType(ProjectileTypeData.explosionDamageTypeFor(primary))));
+		lines.add(line("explosion_breaks_blocks",
+			bool(ProjectileTypeData.explosionBreaksBlocksFor(primary))));
+		lines.add(line("explosion_fire", bool(ProjectileTypeData.explosionFireFor(primary))));
+		lines.add(line("explosion_damages_shooter",
+			bool(ProjectileTypeData.explosionDamagesShooterFor(primary, Config.explosionDamagesShooter))));
+
 		return lines;
 	}
 
 	public static int lineCount() {
-		return 20;
+		return 27;
 	}
 
 	private static FormattedText line(String key, Object value) {
@@ -227,6 +240,16 @@ public final class AmmoLines {
 	/** Two decimals, trailing zero kept: 1.00, 0.99, 2.70. */
 	private static String decimals(float value) {
 		return String.format(Locale.ROOT, "%.2f", value);
+	}
+
+	/** 百分比，两位小数：100.00%, 25.00%, 0.50%. */
+	private static String percent(double ratio) {
+		return String.format(Locale.ROOT, "%.2f%%", ratio * 100.0);
+	}
+
+	private static String describeExplosionDamageType(ResourceLocation id) {
+		ResourceLocation resolved = id != null ? id : ProjectileTypeData.VANILLA_EXPLOSION;
+		return resolved.toString();
 	}
 
 	private static String decimals(double value) {

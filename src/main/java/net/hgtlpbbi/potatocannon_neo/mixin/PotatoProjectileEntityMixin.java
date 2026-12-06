@@ -6,11 +6,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.simibubi.create.content.equipment.potatoCannon.PotatoProjectileEntity;
 
 import net.hgtlpbbi.potatocannon_neo.Config;
+import net.hgtlpbbi.potatocannon_neo.PotatoExplosion;
 import net.hgtlpbbi.potatocannon_neo.Potatocannon_neo;
 import net.hgtlpbbi.potatocannon_neo.ProjectileTypeData;
 import net.minecraft.core.Holder;
@@ -20,6 +22,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 
 /**
  * 让土豆弹丸命中时可以使用数据包指定的伤害类型。
@@ -65,6 +69,18 @@ public abstract class PotatoProjectileEntityMixin {
             return;
         }
 
-        cir.setReturnValue(new DamageSource(holder, self.getOwner(), self));
+        cir.setReturnValue(new DamageSource(holder, self, self.getOwner()));
+    }
+
+    /** 命中方块：先按弹种数据决定要不要爆炸，再走 Create 原本的收尾（kill/掉落）。 */
+    @Inject(method = "onHitBlock", at = @At("HEAD"))
+    private void pcn$explodeOnBlock(BlockHitResult hit, CallbackInfo callback) {
+        PotatoExplosion.explode((PotatoProjectileEntity) (Object) this);
+    }
+
+    /** 命中实体：同上。 */
+    @Inject(method = "onHitEntity", at = @At("HEAD"))
+    private void pcn$explodeOnEntity(EntityHitResult hit, CallbackInfo callback) {
+        PotatoExplosion.explode((PotatoProjectileEntity) (Object) this);
     }
 }

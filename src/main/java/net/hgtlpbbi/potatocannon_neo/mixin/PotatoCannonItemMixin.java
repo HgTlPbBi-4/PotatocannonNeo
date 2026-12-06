@@ -1,5 +1,6 @@
 package net.hgtlpbbi.potatocannon_neo.mixin;
 
+import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -16,7 +17,9 @@ import net.hgtlpbbi.potatocannon_neo.Config;
 import net.hgtlpbbi.potatocannon_neo.Potatocannon_neo;
 import net.hgtlpbbi.potatocannon_neo.ProjectileDropControl;
 import net.hgtlpbbi.potatocannon_neo.ProjectileTypeData;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -121,6 +124,9 @@ public abstract class PotatoCannonItemMixin {
             if (Config.spreadMode != Config.SpreadMode.KEEP) {
                 applySpread(projectile);
             }
+            if (Config.debug) {
+                logSpawn(projectile);
+            }
             if (BurstContext.replaying()) {
                 // 连发的后续几轮：只参与伤害分摊，不再掉落 drop_stack、也不再回收
                 ((ProjectileDropControl) projectile).pcn$setSuppressDrops(true);
@@ -185,5 +191,50 @@ public abstract class PotatoCannonItemMixin {
 
         projectile.setDeltaMovement(
             motion.add(right.scale(Math.cos(angle) * radius).add(up.scale(Math.sin(angle) * radius))));
+    }
+
+    /** 只在 {@code debugLog = true} 时调用：打印出膛瞬间的朝向与速度。 */
+    private static void logSpawn(PotatoProjectileEntity projectile) {
+        Vec3 pos = projectile.position();
+        Vec3 motion = projectile.getDeltaMovement();
+        double speed = motion.length();
+        PotatoCannonProjectileType type = projectile.getProjectileType();
+        int split = type == null ? 1 : type.split();
+
+        Vec3 eye = null;
+        Vec3 look = Vec3.ZERO;
+        float yaw = 0.0f;
+        float pitch = 0.0f;
+        if (projectile.getOwner() instanceof Player player) {
+            eye = player.position().add(0.0, player.getEyeHeight(), 0.0);
+            yaw = player.getYRot();
+            pitch = player.getXRot();
+            look = player.getLookAngle();
+        }
+
+        double angle = 0.0;
+        if (speed > 1.0e-6 && look.lengthSqr() > 1.0e-6) {
+            double dot = Mth.clamp(look.normalize().dot(motion.scale(1.0 / speed)), -1.0, 1.0);
+            angle = Math.toDegrees(Math.acos(dot));
+        }
+
+        Potatocannon_neo.LOGGER.info(
+            "[pcn-debug] spawn item={} split={} burst={} spread={} yaw={} pitch={} eye={} pos={} look={} motion={} speed={} angleToLook={}",
+            BuiltInRegistries.ITEM.getKey(projectile.getItem().getItem()),
+            split,
+            ProjectileTypeData.burstFor(projectile.getItem()),
+            ProjectileTypeData.effectiveDegreesFor(projectile.getItem(), split),
+            num(yaw), num(pitch), vec(eye), vec(pos), vec(look), vec(motion), num(speed), num(angle));
+    }
+
+    private static String vec(Vec3 vector) {
+        if (vector == null) {
+            return "null";
+        }
+        return "(" + num(vector.x) + ", " + num(vector.y) + ", " + num(vector.z) + ")";
+    }
+
+    private static String num(double value) {
+        return String.format(Locale.ROOT, "%.5f", value);
     }
 }

@@ -36,5 +36,12 @@
   "jei.potatocannon_neo.line.burst": "バースト: %sショッツ、インターバル %sティックス",
   "jei.potatocannon_neo.line.burst_single": "バースト: %sショット",
   "jei.potatocannon_neo.line.lifetime": "マックス ライフタイム: %sティックス",
-  "jei.potatocannon_neo.line.lifetime_unlimited": "マックス ライフタイム: アンリミテッド"
+  "jei.potatocannon_neo.line.lifetime_unlimited": "マックス ライフタイム: アンリミテッド",
+  "jei.potatocannon_neo.line.explosion_radius": "エクスプロージョン レイディアス: %s",
+  "jei.potatocannon_neo.line.explosion_chance": "エクスプロージョン チャンス: %s",
+  "jei.potatocannon_neo.line.explosion_damage_multiplier": "エクスプロージョン ダメージ マルチプライヤー: %s",
+  "jei.potatocannon_neo.line.explosion_damage_type": "エクスプロージョン ダメージ タイプ: %s",
+  "jei.potatocannon_neo.line.explosion_breaks_blocks": "ブレイクス ブロックス: %s",
+  "jei.potatocannon_neo.line.explosion_fire": "イグナイツ ファイア: %s",
+  "jei.potatocannon_neo.line.explosion_damages_shooter": "ハーツ シューター: %s"
 }

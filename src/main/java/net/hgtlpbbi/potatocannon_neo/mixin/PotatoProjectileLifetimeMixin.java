@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.simibubi.create.content.equipment.potatoCannon.PotatoProjectileEntity;
 
+import net.hgtlpbbi.potatocannon_neo.PotatoExplosion;
 import net.hgtlpbbi.potatocannon_neo.ProjectileTypeData;
 
 /**
@@ -44,6 +45,7 @@ public abstract class PotatoProjectileLifetimeMixin {
         if (self.tickCount < pcn$lifetime) {
             return;
         }
+        PotatoExplosion.explode(self);
         self.kill();
         callback.cancel();
     }

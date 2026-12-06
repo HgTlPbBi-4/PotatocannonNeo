@@ -36,5 +36,12 @@
   "jei.potatocannon_neo.line.burst": "連發: %s發，間隔%s刻",
   "jei.potatocannon_neo.line.burst_single": "連發: %s發",
   "jei.potatocannon_neo.line.lifetime": "最大存在時間: %s刻",
-  "jei.potatocannon_neo.line.lifetime_unlimited": "最大存在時間: 不限"
+  "jei.potatocannon_neo.line.lifetime_unlimited": "最大存在時間: 不限",
+  "jei.potatocannon_neo.line.explosion_radius": "爆炸半徑: %s",
+  "jei.potatocannon_neo.line.explosion_chance": "爆炸機率: %s",
+  "jei.potatocannon_neo.line.explosion_damage_multiplier": "爆炸傷害倍率: %s",
+  "jei.potatocannon_neo.line.explosion_damage_type": "爆炸傷害類型: %s",
+  "jei.potatocannon_neo.line.explosion_breaks_blocks": "破壞方塊: %s",
+  "jei.potatocannon_neo.line.explosion_fire": "引燃: %s",
+  "jei.potatocannon_neo.line.explosion_damages_shooter": "爆炸自傷: %s"
 }

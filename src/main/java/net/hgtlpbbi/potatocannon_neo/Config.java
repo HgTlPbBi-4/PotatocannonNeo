@@ -100,6 +100,12 @@ public class Config {
             "4 = 等于原版行为；2 = 最多 10 发/秒；1 = 最多 20 发/秒。")
         .defineInRange("clickDelayTicks", 0, 0, 10);
 
+    private static final ModConfigSpec.BooleanValue EXPLOSION_DAMAGES_SHOOTER = BUILDER
+        .comment("爆炸默认是否伤害射手本人。",
+            "false（默认）：玩家不会被自己的土豆弹爆炸波伤到；true 则是完全原版行为。",
+            "单个弹种可以用数据包字段 \"explosion_damages_shooter\" 覆盖这里的默认值。")
+        .define("explosionDamagesShooter", false);
+
     private static final ResourceLocation POTATO_CANNON_TYPE = ResourceLocation.tryParse("create:potato_cannon");
 
     static final ModConfigSpec SPEC = BUILDER.build();
@@ -116,6 +122,7 @@ public class Config {
     public static ResourceLocation defaultDamageType = POTATO_CANNON_TYPE;
     public static boolean bypassClickDelay = true;
     public static int clickDelayTicks = 0;
+    public static boolean explosionDamagesShooter = false;
 
     public static void onLoad(final ModConfigEvent event) {
         // ModConfigEvent 对每个模组的每份配置都会触发，只处理属于我们自己的那份
@@ -134,6 +141,7 @@ public class Config {
         defaultDamageType = parseDamageType(DEFAULT_DAMAGE_TYPE.get());
         bypassClickDelay = BYPASS_CLICK_DELAY.get();
         clickDelayTicks = CLICK_DELAY_TICKS.get();
+        explosionDamagesShooter = EXPLOSION_DAMAGES_SHOOTER.get();
     }
 
     /** 配置里写错 id 时告警并回落 create:potato_cannon，不让游戏崩。 */
