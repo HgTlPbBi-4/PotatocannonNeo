@@ -1,1 +1,2 @@
-本模组大部分代码由deepseek4.1flash完成。经测试，在具有40+机械动力模组且总共有200+模组且包含信雅互联的整合包中能够稳定运行，完全达到目标效果，兼容性良好。
+本模组部分代码由deepseek4.1flash完成。经测试，在具有40+机械动力模组且总共有200+模组且包含信雅互联的整合包中能够稳定运行，完全达到目标效果，兼容性良好。
+感谢 [AdvancedLootInfo](https://github.com/yanny7/AdvancedLootInfo) 的代码供参考，感谢 [lightningsuperpeashooter](https://github.com/roylinglrl/lightningsuperpeashooter) 的逻辑创意与蓝若绫殿下妙趣横生的模组们，感谢 Create 提供的土豆加农炮，感谢 JEI 和 EMI 的公开 API
