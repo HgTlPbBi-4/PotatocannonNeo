@@ -89,6 +89,16 @@ public final class AmmoLines {
 				bool(ProjectileTypeData.explosionDamagesShooterFor(primary, Config.explosionDamagesShooter))));
 		}
 
+		if (!compact || ProjectileTypeData.arcFor(primary)) {
+			lines.add(line(ProjectileTypeData.arcFor(primary) ? "arc_on" : "arc_off"));
+			lines.add(line("arc_interval_ticks", Integer.toString(ProjectileTypeData.arcIntervalFor(primary))));
+			lines.add(line("arc_chance", percent(ProjectileTypeData.arcChanceFor(primary))));
+			lines.add(line("arc_damage_multiplier", decimals(ProjectileTypeData.arcDamageMultiplierFor(primary))));
+			lines.add(line("arc_max_targets", Integer.toString(ProjectileTypeData.arcMaxTargetsFor(primary))));
+			lines.add(line("arc_range", decimals(ProjectileTypeData.arcRangeFor(primary))));
+			lines.add(line("arc_damage_type", describeArcDamageType(ProjectileTypeData.arcDamageTypeFor(primary))));
+		}
+
 		return lines;
 	}
 
@@ -104,7 +114,7 @@ public final class AmmoLines {
 	}
 
 	public static int lineCount() {
-		return 28;
+		return 36;
 	}
 
 	private static FormattedText line(String key, Object value) {
@@ -271,6 +281,12 @@ public final class AmmoLines {
 
 	private static String describeExplosionDamageType(ResourceLocation id) {
 		ResourceLocation resolved = id != null ? id : ProjectileTypeData.VANILLA_EXPLOSION;
+		return resolved.toString();
+	}
+
+	/** 电弧没写伤害类型时，显示真正会用的默认值 {@code minecraft:magic}。 */
+	private static String describeArcDamageType(ResourceLocation id) {
+		ResourceLocation resolved = id != null ? id : ProjectileTypeData.VANILLA_MAGIC;
 		return resolved.toString();
 	}
 

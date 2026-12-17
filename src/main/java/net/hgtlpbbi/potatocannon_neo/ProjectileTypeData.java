@@ -79,7 +79,9 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
         Integer burst, Integer burstIntervalTicks, Integer lifetimeTicks, Double explosionRadius,
         Double explosionChance, Double explosionDamageMultiplier, ResourceLocation explosionDamageType,
         Boolean explosionFire, Boolean explosionBreaksBlocks, Boolean explosionDamagesShooter,
-        Double drill, Boolean drillDrops, Integer drillMaxBlocks) {
+        Double drill, Boolean drillDrops, Integer drillMaxBlocks, Boolean arc, Integer arcIntervalTicks,
+        Double arcChance, Double arcDamageMultiplier, Integer arcMaxTargets, Double arcRange,
+        ResourceLocation arcDamageType) {
 
         /** 所有自定义字段都缺省时返回 true，这样的文件不需要建表。 */
         boolean isEmpty() {
@@ -88,7 +90,9 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
                 && explosionChance == null && explosionDamageMultiplier == null
                 && explosionDamageType == null && explosionFire == null && explosionBreaksBlocks == null
                 && explosionDamagesShooter == null && drill == null && drillDrops == null
-                && drillMaxBlocks == null;
+                && drillMaxBlocks == null && arc == null && arcIntervalTicks == null && arcChance == null
+                && arcDamageMultiplier == null && arcMaxTargets == null && arcRange == null
+                && arcDamageType == null;
         }
     }
 
@@ -118,6 +122,7 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
         int withLifetime = 0;
         int withExplosion = 0;
         int withDrill = 0;
+        int withArc = 0;
 
         for (Map.Entry<ResourceLocation, JsonElement> entry : files.entrySet()) {
             if (!entry.getValue().isJsonObject()) {
@@ -142,7 +147,14 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
                 readExplosionDamagesShooter(object, entry.getKey()),
                 readDrill(object, entry.getKey()),
                 readBoolean(object, "drill_drops", entry.getKey()),
-                readDrillMaxBlocks(object, entry.getKey()));
+                readDrillMaxBlocks(object, entry.getKey()),
+                readBoolean(object, "arc", entry.getKey()),
+                readArcIntervalTicks(object, entry.getKey()),
+                readArcChance(object, entry.getKey()),
+                readArcDamageMultiplier(object, entry.getKey()),
+                readArcMaxTargets(object, entry.getKey()),
+                readArcRange(object, entry.getKey()),
+                readArcDamageType(object, entry.getKey()));
             if (value.isEmpty()) {
                 // 自定义字段一个都没写，不是错误，也不需要建表
                 continue;
@@ -174,6 +186,11 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
             if (value.drill() != null || value.drillDrops() != null || value.drillMaxBlocks() != null) {
                 withDrill++;
             }
+            if (value.arc() != null || value.arcIntervalTicks() != null || value.arcChance() != null
+                || value.arcDamageMultiplier() != null || value.arcMaxTargets() != null
+                || value.arcRange() != null || value.arcDamageType() != null) {
+                withArc++;
+            }
 
             for (ResourceLocation item : readItems(object, entry.getKey())) {
                 Entry previous = parsed.put(item, value);
@@ -196,9 +213,9 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
             Potatocannon_neo.LOGGER.info("[potatocannon_neo] lifetime 明细：{}", String.join("，", details));
         }
         Potatocannon_neo.LOGGER.info(
-            "[potatocannon_neo] 弹种数据已加载：{} 个物品（spread {} 项，damage_type {} 项，pierce {} 项，burst {} 项，burst_interval {} 项，lifetime {} 项，explosion {} 项，drill {} 项），兜底散布 {} 度",
+            "[potatocannon_neo] 弹种数据已加载：{} 个物品（spread {} 项，damage_type {} 项，pierce {} 项，burst {} 项，burst_interval {} 项，lifetime {} 项，explosion {} 项，drill {} 项，arc {} 项），兜底散布 {} 度",
             byItem.size(), withSpread, withDamageType, withPierce, withBurst, withBurstInterval,
-            withLifetime, withExplosion, withDrill, fallbackDegrees);
+            withLifetime, withExplosion, withDrill, withArc, fallbackDegrees);
     }
 
     /** 读取 {@code spread}：缺字段返回 null，超出 0~80 度钳位。 */
@@ -467,6 +484,120 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
         return id;
     }
 
+    /** 读取 {@code arc_interval_ticks}：缺字段返回 null；小于 1 按 1 处理（模 0 会炸）。 */
+    private static Integer readArcIntervalTicks(JsonObject object, ResourceLocation source) {
+        JsonElement element = object.get("arc_interval_ticks");
+        if (element == null || !element.isJsonPrimitive()) {
+            return null;
+        }
+        try {
+            int raw = element.getAsInt();
+            if (raw < 1) {
+                Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 arc_interval_ticks={} 小于 1，按 1 处理",
+                    source, raw);
+                return 1;
+            }
+            return raw;
+        } catch (RuntimeException e) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 arc_interval_ticks 不是整数，已忽略", source);
+            return null;
+        }
+    }
+
+    /** 读取 {@code arc_chance}：缺字段返回 null，NaN 按 1，钳到 0~1。 */
+    private static Double readArcChance(JsonObject object, ResourceLocation source) {
+        JsonElement element = object.get("arc_chance");
+        if (element == null || !element.isJsonPrimitive()) {
+            return null;
+        }
+        try {
+            double raw = element.getAsDouble();
+            if (Double.isNaN(raw)) {
+                Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 arc_chance 不是数字，按 1 处理", source);
+                return 1.0;
+            }
+            return Math.max(0.0, Math.min(1.0, raw));
+        } catch (RuntimeException e) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 arc_chance 不是数字，已忽略", source);
+            return null;
+        }
+    }
+
+    /** 读取 {@code arc_damage_multiplier}：缺字段返回 null，负数/NaN/无穷按 0 处理。 */
+    private static Double readArcDamageMultiplier(JsonObject object, ResourceLocation source) {
+        JsonElement element = object.get("arc_damage_multiplier");
+        if (element == null || !element.isJsonPrimitive()) {
+            return null;
+        }
+        try {
+            double raw = element.getAsDouble();
+            if (!Double.isFinite(raw) || raw < 0.0) {
+                Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 arc_damage_multiplier={} 非法，按 0 处理",
+                    source, raw);
+                return 0.0;
+            }
+            return raw;
+        } catch (RuntimeException e) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 arc_damage_multiplier 不是数字，已忽略", source);
+            return null;
+        }
+    }
+
+    /** 读取 {@code arc_max_targets}：缺字段返回 null，负数按 0 处理。 */
+    private static Integer readArcMaxTargets(JsonObject object, ResourceLocation source) {
+        JsonElement element = object.get("arc_max_targets");
+        if (element == null || !element.isJsonPrimitive()) {
+            return null;
+        }
+        try {
+            int raw = element.getAsInt();
+            if (raw < 0) {
+                Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 arc_max_targets={} 是负数，按 0 处理",
+                    source, raw);
+                return 0;
+            }
+            return raw;
+        } catch (RuntimeException e) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 arc_max_targets 不是整数，已忽略", source);
+            return null;
+        }
+    }
+
+    /** 读取 {@code arc_range}：缺字段返回 null，负数/NaN/无穷按 0 处理。 */
+    private static Double readArcRange(JsonObject object, ResourceLocation source) {
+        JsonElement element = object.get("arc_range");
+        if (element == null || !element.isJsonPrimitive()) {
+            return null;
+        }
+        try {
+            double raw = element.getAsDouble();
+            if (!Double.isFinite(raw) || raw < 0.0) {
+                Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 arc_range={} 非法，按 0 处理", source, raw);
+                return 0.0;
+            }
+            return raw;
+        } catch (RuntimeException e) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 arc_range 不是数字，已忽略", source);
+            return null;
+        }
+    }
+
+    /** 读取 {@code arc_damage_type}：缺字段返回 null，非法 id 告警后返回 null。 */
+    private static ResourceLocation readArcDamageType(JsonObject object, ResourceLocation source) {
+        JsonElement element = object.get("arc_damage_type");
+        if (element == null || !element.isJsonPrimitive()) {
+            return null;
+        }
+        String text = element.getAsString();
+        ResourceLocation id = parseId(text);
+        if (id == null) {
+            Potatocannon_neo.LOGGER.warn(
+                "[potatocannon_neo] {} 的 arc_damage_type={} 不是合法的伤害类型 id，已忽略", source, text);
+            return null;
+        }
+        return id;
+    }
+
     /** 省略命名空间时补 {@code minecraft:}；非法字符返回 null。 */
     private static ResourceLocation parseId(String text) {
         if (text == null) {
@@ -681,5 +812,68 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
             return 0;
         }
         return Math.max(0, entry.drillMaxBlocks());
+    }
+
+    /** 没写 {@code arc_interval_ticks} 时的默认放电间隔（刻）。 */
+    public static final int DEFAULT_ARC_INTERVAL = 5;
+
+    /** 原版魔法伤害类型，{@code arc_damage_type} 的默认值。 */
+    public static final ResourceLocation VANILLA_MAGIC = ResourceLocation.withDefaultNamespace("magic");
+
+    /** 是否开启电弧；没配则 false。 */
+    public static boolean arcFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        return entry != null && entry.arc() != null && entry.arc();
+    }
+
+    /** 每几刻放一次电；没配则 {@link #DEFAULT_ARC_INTERVAL}。 */
+    public static int arcIntervalFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        if (entry == null || entry.arcIntervalTicks() == null) {
+            return DEFAULT_ARC_INTERVAL;
+        }
+        return Math.max(1, entry.arcIntervalTicks());
+    }
+
+    /** 每次放电/每个目标的触发概率（0~1）；没配则 1.0。 */
+    public static double arcChanceFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        if (entry == null || entry.arcChance() == null) {
+            return 1.0;
+        }
+        return Math.max(0.0, Math.min(1.0, entry.arcChance()));
+    }
+
+    /** 电弧伤害倍率；没配则 0.5。 */
+    public static double arcDamageMultiplierFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        if (entry == null || entry.arcDamageMultiplier() == null) {
+            return 0.5;
+        }
+        return Math.max(0.0, entry.arcDamageMultiplier());
+    }
+
+    /** 每次放电最多打几个目标；没配则 4。 */
+    public static int arcMaxTargetsFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        if (entry == null || entry.arcMaxTargets() == null) {
+            return 4;
+        }
+        return Math.max(0, entry.arcMaxTargets());
+    }
+
+    /** 电弧索敌半径（格）；没配则 3.0。 */
+    public static double arcRangeFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        if (entry == null || entry.arcRange() == null) {
+            return 3.0;
+        }
+        return Math.max(0.0, entry.arcRange());
+    }
+
+    /** 电弧的伤害类型 id；没配则返回 null（调用方回落到 {@link #VANILLA_MAGIC}）。 */
+    public static ResourceLocation arcDamageTypeFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        return entry == null ? null : entry.arcDamageType();
     }
 }

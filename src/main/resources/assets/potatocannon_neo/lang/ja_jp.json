@@ -44,5 +44,13 @@
   "jei.potatocannon_neo.line.explosion_breaks_blocks": "エクスプロージョン ブレイクス ブロックス: %s",
   "jei.potatocannon_neo.line.explosion_fire": "イグナイツ ファイア: %s",
   "jei.potatocannon_neo.line.explosion_damages_shooter": "ハーツ シューター: %s",
-  "jei.potatocannon_neo.line.drill": "ドリル: %s"
+  "jei.potatocannon_neo.line.drill": "ドリル: %s",
+  "jei.potatocannon_neo.line.arc_on": "アーク: オン",
+  "jei.potatocannon_neo.line.arc_off": "アーク: オフ",
+  "jei.potatocannon_neo.line.arc_interval_ticks": "アーク インターバル: %s ティックス",
+  "jei.potatocannon_neo.line.arc_chance": "アーク チャンス: %s",
+  "jei.potatocannon_neo.line.arc_damage_multiplier": "アーク ダメージ マルチプライヤー: %s",
+  "jei.potatocannon_neo.line.arc_max_targets": "アーク マックス ターゲッツ: %s",
+  "jei.potatocannon_neo.line.arc_range": "アーク レンジ: %s",
+  "jei.potatocannon_neo.line.arc_damage_type": "アーク ダメージ タイプ: %s"
 }

@@ -44,5 +44,13 @@
   "jei.potatocannon_neo.line.explosion_breaks_blocks": "Explosion breaks blocks: %s",
   "jei.potatocannon_neo.line.explosion_fire": "Ignites fire: %s",
   "jei.potatocannon_neo.line.explosion_damages_shooter": "Hurts shooter: %s",
-  "jei.potatocannon_neo.line.drill": "Drill: %s"
+  "jei.potatocannon_neo.line.drill": "Drill: %s",
+  "jei.potatocannon_neo.line.arc_on": "Arc: on",
+  "jei.potatocannon_neo.line.arc_off": "Arc: off",
+  "jei.potatocannon_neo.line.arc_interval_ticks": "Arc interval: %s ticks",
+  "jei.potatocannon_neo.line.arc_chance": "Arc chance: %s",
+  "jei.potatocannon_neo.line.arc_damage_multiplier": "Arc damage multiplier: %s",
+  "jei.potatocannon_neo.line.arc_max_targets": "Arc max targets: %s",
+  "jei.potatocannon_neo.line.arc_range": "Arc range: %s",
+  "jei.potatocannon_neo.line.arc_damage_type": "Arc damage type: %s"
 }

@@ -44,5 +44,13 @@
   "jei.potatocannon_neo.line.explosion_breaks_blocks": "폭발 블록 파괴: %s",
   "jei.potatocannon_neo.line.explosion_fire": "발화: %s",
   "jei.potatocannon_neo.line.explosion_damages_shooter": "폭발 자해: %s",
-  "jei.potatocannon_neo.line.drill": "드릴: %s"
+  "jei.potatocannon_neo.line.drill": "드릴: %s",
+  "jei.potatocannon_neo.line.arc_on": "아크: 켜짐",
+  "jei.potatocannon_neo.line.arc_off": "아크: 꺼짐",
+  "jei.potatocannon_neo.line.arc_interval_ticks": "아크 간격: %s틱",
+  "jei.potatocannon_neo.line.arc_chance": "아크 확률: %s",
+  "jei.potatocannon_neo.line.arc_damage_multiplier": "아크 피해 배율: %s",
+  "jei.potatocannon_neo.line.arc_max_targets": "아크 최대 대상 수: %s",
+  "jei.potatocannon_neo.line.arc_range": "아크 범위: %s",
+  "jei.potatocannon_neo.line.arc_damage_type": "아크 피해 유형: %s"
 }

@@ -44,5 +44,13 @@
   "jei.potatocannon_neo.line.explosion_breaks_blocks": "爆炸破坏方块: %s",
   "jei.potatocannon_neo.line.explosion_fire": "引燃: %s",
   "jei.potatocannon_neo.line.explosion_damages_shooter": "爆炸自伤: %s",
-  "jei.potatocannon_neo.line.drill": "钻地值: %s"
+  "jei.potatocannon_neo.line.drill": "钻地值: %s",
+  "jei.potatocannon_neo.line.arc_on": "电弧: 开启",
+  "jei.potatocannon_neo.line.arc_off": "电弧: 关闭",
+  "jei.potatocannon_neo.line.arc_interval_ticks": "电弧间隔: %s 刻",
+  "jei.potatocannon_neo.line.arc_chance": "电弧概率: %s",
+  "jei.potatocannon_neo.line.arc_damage_multiplier": "电弧伤害倍率: %s",
+  "jei.potatocannon_neo.line.arc_max_targets": "电弧最大目标数: %s",
+  "jei.potatocannon_neo.line.arc_range": "电弧范围: %s",
+  "jei.potatocannon_neo.line.arc_damage_type": "电弧伤害类型: %s"
 }

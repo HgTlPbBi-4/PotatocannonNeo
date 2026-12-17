@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.simibubi.create.content.equipment.potatoCannon.PotatoProjectileEntity;
 
+import net.hgtlpbbi.potatocannon_neo.ArcHandler;
 import net.hgtlpbbi.potatocannon_neo.Config;
 import net.hgtlpbbi.potatocannon_neo.Potatocannon_neo;
 import net.hgtlpbbi.potatocannon_neo.ProjectileTypeData;
@@ -67,5 +68,16 @@ public abstract class PotatoProjectileEntityMixin {
         }
 
         cir.setReturnValue(new DamageSource(holder, self, self.getOwner()));
+    }
+
+    /**
+     * 电弧光环：弹丸每刻末尾调用一次 {@link ArcHandler#onTick}，由它自己判断这一拍要不要放电。
+     * <p>
+     * 之所以挂在 {@code tick} 而不是命中回调上，是因为这个效果与"有没有打中东西"无关：
+     * 弹丸只要还在飞，就应该每 {@code arc_interval_ticks} 刻电一次周围。
+     */
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void pcn$arcAura(CallbackInfo ci) {
+        ArcHandler.onTick((PotatoProjectileEntity) (Object) this);
     }
 }

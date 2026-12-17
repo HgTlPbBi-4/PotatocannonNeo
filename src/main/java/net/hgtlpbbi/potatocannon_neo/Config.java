@@ -119,6 +119,12 @@ public class Config {
             "false：每钻掉一格都播一次，和机械动力的钻头完全一样。")
         .define("drillEffectThrottle", true);
 
+    private static final ModConfigSpec.BooleanValue ARC_CHANCE_PER_TARGET = BUILDER
+        .comment("电弧概率 arc_chance 的掷骰方式。",
+            "true（默认）：每个目标各自掷一次，可能只电到一部分；",
+            "false：每次放电掷一次，要么整批都电到，要么整批都不电。")
+        .define("arcChancePerTarget", true);
+
     private static final ResourceLocation POTATO_CANNON_TYPE = ResourceLocation.tryParse("create:potato_cannon");
 
     static final ModConfigSpec SPEC = BUILDER.build();
@@ -138,6 +144,7 @@ public class Config {
     public static boolean explosionDamagesShooter = false;
     public static boolean compactInfo = true;
     public static boolean drillEffectThrottle = true;
+    public static boolean arcChancePerTarget = true;
 
     public static void onLoad(final ModConfigEvent event) {
         // ModConfigEvent 对每个模组的每份配置都会触发，只处理属于我们自己的那份
@@ -159,6 +166,7 @@ public class Config {
         explosionDamagesShooter = EXPLOSION_DAMAGES_SHOOTER.get();
         compactInfo = COMPACT_INFO.get();
         drillEffectThrottle = DRILL_EFFECT_THROTTLE.get();
+        arcChancePerTarget = ARC_CHANCE_PER_TARGET.get();
     }
 
     /** 配置里写错 id 时告警并回落 create:potato_cannon，不让游戏崩。 */
