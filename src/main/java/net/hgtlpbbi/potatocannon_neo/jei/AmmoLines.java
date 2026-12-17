@@ -41,6 +41,7 @@ public final class AmmoLines {
 		List<FormattedText> lines = new ArrayList<>(28);
 
 		lines.add(line("items", joinItems(recipe.items())));
+		lines.add(line("count", Integer.toString(ProjectileTypeData.countFor(primary))));
 		lines.add(line("damage", Integer.toString(type.damage())));
 		lines.add(line("reload_ticks", Integer.toString(type.reloadTicks())));
 		lines.add(line("damage_type", describeDamageType(recipe.damageType())));

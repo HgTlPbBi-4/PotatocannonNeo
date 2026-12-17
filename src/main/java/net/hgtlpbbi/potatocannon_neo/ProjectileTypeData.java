@@ -81,7 +81,7 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
         Boolean explosionFire, Boolean explosionBreaksBlocks, Boolean explosionDamagesShooter,
         Double drill, Boolean drillDrops, Integer drillMaxBlocks, Boolean arc, Integer arcIntervalTicks,
         Double arcChance, Double arcDamageMultiplier, Integer arcMaxTargets, Double arcRange,
-        ResourceLocation arcDamageType) {
+        ResourceLocation arcDamageType, Integer count) {
 
         /** 所有自定义字段都缺省时返回 true，这样的文件不需要建表。 */
         boolean isEmpty() {
@@ -92,7 +92,7 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
                 && explosionDamagesShooter == null && drill == null && drillDrops == null
                 && drillMaxBlocks == null && arc == null && arcIntervalTicks == null && arcChance == null
                 && arcDamageMultiplier == null && arcMaxTargets == null && arcRange == null
-                && arcDamageType == null;
+                && arcDamageType == null && count == null;
         }
     }
 
@@ -123,6 +123,7 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
         int withExplosion = 0;
         int withDrill = 0;
         int withArc = 0;
+        int withCount = 0;
 
         for (Map.Entry<ResourceLocation, JsonElement> entry : files.entrySet()) {
             if (!entry.getValue().isJsonObject()) {
@@ -154,7 +155,8 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
                 readArcDamageMultiplier(object, entry.getKey()),
                 readArcMaxTargets(object, entry.getKey()),
                 readArcRange(object, entry.getKey()),
-                readArcDamageType(object, entry.getKey()));
+                readArcDamageType(object, entry.getKey()),
+                readCount(object, entry.getKey()));
             if (value.isEmpty()) {
                 // 自定义字段一个都没写，不是错误，也不需要建表
                 continue;
@@ -191,6 +193,9 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
                 || value.arcRange() != null || value.arcDamageType() != null) {
                 withArc++;
             }
+            if (value.count() != null) {
+                withCount++;
+            }
 
             for (ResourceLocation item : readItems(object, entry.getKey())) {
                 Entry previous = parsed.put(item, value);
@@ -213,9 +218,9 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
             Potatocannon_neo.LOGGER.info("[potatocannon_neo] lifetime 明细：{}", String.join("，", details));
         }
         Potatocannon_neo.LOGGER.info(
-            "[potatocannon_neo] 弹种数据已加载：{} 个物品（spread {} 项，damage_type {} 项，pierce {} 项，burst {} 项，burst_interval {} 项，lifetime {} 项，explosion {} 项，drill {} 项，arc {} 项），兜底散布 {} 度",
+            "[potatocannon_neo] 弹种数据已加载：{} 个物品（spread {} 项，damage_type {} 项，pierce {} 项，burst {} 项，burst_interval {} 项，lifetime {} 项，explosion {} 项，drill {} 项，arc {} 项，count {} 项），兜底散布 {} 度",
             byItem.size(), withSpread, withDamageType, withPierce, withBurst, withBurstInterval,
-            withLifetime, withExplosion, withDrill, withArc, fallbackDegrees);
+            withLifetime, withExplosion, withDrill, withArc, withCount, fallbackDegrees);
     }
 
     /** 读取 {@code spread}：缺字段返回 null，超出 0~80 度钳位。 */
@@ -249,6 +254,28 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
         }
         if (raw < 0) {
             Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 pierce={} 为负数，按 0 处理",
+                source, raw);
+            return 0;
+        }
+        return raw;
+    }
+
+    /** 读取 {@code count}：缺字段返回 null，负数钳位到 0。 */
+    private static Integer readCount(JsonObject object, ResourceLocation source) {
+        JsonElement element = object.get("count");
+        if (element == null || !element.isJsonPrimitive()) {
+            return null;
+        }
+        int raw;
+        try {
+            raw = element.getAsInt();
+        } catch (RuntimeException exception) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 count={} 不是整数，已忽略",
+                source, element);
+            return null;
+        }
+        if (raw < 0) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 count={} 为负数，按 0 处理",
                 source, raw);
             return 0;
         }
@@ -875,5 +902,14 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
     public static ResourceLocation arcDamageTypeFor(ItemStack stack) {
         Entry entry = entryFor(stack);
         return entry == null ? null : entry.arcDamageType();
+    }
+
+    /** 每次开火消耗多少弹药/耐久；没配则 1。 */
+    public static int countFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        if (entry == null || entry.count() == null) {
+            return 1;
+        }
+        return Math.max(0, entry.count());
     }
 }

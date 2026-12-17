@@ -5,6 +5,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.simibubi.create.api.equipment.potatoCannon.PotatoCannonProjectileType;
 import com.simibubi.create.content.equipment.potatoCannon.PotatoCannonItem;
 import com.simibubi.create.content.equipment.potatoCannon.PotatoProjectileEntity;
@@ -18,6 +19,7 @@ import net.hgtlpbbi.potatocannon_neo.Potatocannon_neo;
 import net.hgtlpbbi.potatocannon_neo.ProjectileDropControl;
 import net.hgtlpbbi.potatocannon_neo.ProjectileTypeData;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -138,13 +140,24 @@ public abstract class PotatoCannonItemMixin {
         return original.call(level, entity);
     }
 
-    /** 连发的后续几轮不再消耗弹药：一次扳机只扣 1 个。 */
+    /** 连发的后续几轮不再消耗弹药；每次扳机按 count 结算消耗（耐久物品扣耐久）。 */
     @WrapOperation(method = METHOD_USE, at = @At(value = "INVOKE", target = TARGET_SHRINK))
-    private static void pcn$keepAmmo(ItemStack self, int amount, Operation<Void> original) {
+    private static void pcn$keepAmmo(ItemStack self, int amount, Operation<Void> original,
+        @Local Level level, @Local Player player) {
         if (BurstContext.replaying()) {
             return;
         }
-        original.call(self, amount);
+        int count = ProjectileTypeData.countFor(self);
+        if (count <= 0) {
+            return;
+        }
+        if (self.isDamageableItem() && level instanceof ServerLevel serverLevel
+            && player instanceof ServerPlayer serverPlayer) {
+            self.hurtAndBreak(count, serverLevel, serverPlayer, item -> {
+            });
+            return;
+        }
+        original.call(self, count);
     }
 
     /** 连发的后续几轮不再消耗耐久。 */

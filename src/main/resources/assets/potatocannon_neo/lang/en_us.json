@@ -52,5 +52,6 @@
   "jei.potatocannon_neo.line.arc_damage_multiplier": "Arc damage multiplier: %s",
   "jei.potatocannon_neo.line.arc_max_targets": "Arc max targets: %s",
   "jei.potatocannon_neo.line.arc_range": "Arc range: %s",
-  "jei.potatocannon_neo.line.arc_damage_type": "Arc damage type: %s"
+  "jei.potatocannon_neo.line.arc_damage_type": "Arc damage type: %s",
+  "jei.potatocannon_neo.line.count": "Consumption: %s"
 }

@@ -52,5 +52,6 @@
   "jei.potatocannon_neo.line.arc_damage_multiplier": "아크 피해 배율: %s",
   "jei.potatocannon_neo.line.arc_max_targets": "아크 최대 대상 수: %s",
   "jei.potatocannon_neo.line.arc_range": "아크 범위: %s",
-  "jei.potatocannon_neo.line.arc_damage_type": "아크 피해 유형: %s"
+  "jei.potatocannon_neo.line.arc_damage_type": "아크 피해 유형: %s",
+  "jei.potatocannon_neo.line.count": "소모량: %s"
 }
