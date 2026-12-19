@@ -15,6 +15,7 @@
   "jei.potatocannon_neo.render_mode.tumble": "翻滾",
   "jei.potatocannon_neo.render_mode.toward_motion": "朝向運動方向",
   "jei.potatocannon_neo.render_mode.stuck_to_entity": "黏附實體",
+  "jei.potatocannon_neo.render_mode.tumble_forward": "向前翻滾",
   "jei.potatocannon_neo.line.items": "物品: %s",
   "jei.potatocannon_neo.line.reload_ticks": "裝填時間: %s刻",
   "jei.potatocannon_neo.line.damage": "總傷害: %s",

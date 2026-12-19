@@ -15,6 +15,7 @@
   "jei.potatocannon_neo.render_mode.tumble": "Tumble",
   "jei.potatocannon_neo.render_mode.toward_motion": "Toward motion",
   "jei.potatocannon_neo.render_mode.stuck_to_entity": "Stuck to entity",
+  "jei.potatocannon_neo.render_mode.tumble_forward": "Tumble forward",
   "jei.potatocannon_neo.line.items": "Items: %s",
   "jei.potatocannon_neo.line.reload_ticks": "Reload time: %s ticks",
   "jei.potatocannon_neo.line.damage": "Total damage: %s",

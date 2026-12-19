@@ -2,6 +2,7 @@ package net.hgtlpbbi.potatocannon_neo;
 
 import com.mojang.logging.LogUtils;
 import net.hgtlpbbi.potatocannon_neo.network.ArcNetwork;
+import net.hgtlpbbi.potatocannon_neo.render.ProjectileRenderModes;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -25,6 +26,7 @@ public class Potatocannon_neo {
     public Potatocannon_neo(IEventBus modEventBus, ModContainer modContainer) {
         modEventBus.addListener(Config::onLoad);
         modEventBus.addListener(ArcNetwork::register);
+        ProjectileRenderModes.REGISTRY.register(modEventBus);
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         LOGGER.info("[potatocannon_neo] loaded: potato cannon split damage is normalized.");
     }

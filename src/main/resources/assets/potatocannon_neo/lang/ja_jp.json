@@ -15,6 +15,7 @@
   "jei.potatocannon_neo.render_mode.tumble": "タンブル",
   "jei.potatocannon_neo.render_mode.toward_motion": "トゥワード モーション",
   "jei.potatocannon_neo.render_mode.stuck_to_entity": "スタック トゥ エンティティ",
+  "jei.potatocannon_neo.render_mode.tumble_forward": "タンブル フォワード",
   "jei.potatocannon_neo.line.items": "アイテムズ: %s",
   "jei.potatocannon_neo.line.reload_ticks": "リロード タイム: %sティックス",
   "jei.potatocannon_neo.line.damage": "トータル ダメージ: %s",

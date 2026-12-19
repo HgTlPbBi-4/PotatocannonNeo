@@ -15,6 +15,7 @@
   "jei.potatocannon_neo.render_mode.tumble": "텀블",
   "jei.potatocannon_neo.render_mode.toward_motion": "이동 방향",
   "jei.potatocannon_neo.render_mode.stuck_to_entity": "엔티티에 부착",
+  "jei.potatocannon_neo.render_mode.tumble_forward": "앞으로 구르기",
   "jei.potatocannon_neo.line.items": "아이템: %s",
   "jei.potatocannon_neo.line.reload_ticks": "재장전 시간: %s틱",
   "jei.potatocannon_neo.line.damage": "총 피해: %s",

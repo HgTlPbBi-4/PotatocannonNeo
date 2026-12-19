@@ -17,6 +17,7 @@ import com.simibubi.create.content.equipment.potatoCannon.AllPotatoProjectileRen
 
 import net.hgtlpbbi.potatocannon_neo.Config;
 import net.hgtlpbbi.potatocannon_neo.ProjectileTypeData;
+import net.hgtlpbbi.potatocannon_neo.render.TumbleForward;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -178,6 +179,9 @@ public final class AmmoLines {
 		if (mode instanceof AllPotatoProjectileRenderModes.StuckToEntity stuckToEntity) {
 			Vec3 offset = stuckToEntity.offset();
 			return renderMode("stuck_to_entity", plain(offset.x) + " " + plain(offset.y) + " " + plain(offset.z));
+		}
+		if (mode instanceof TumbleForward tumbleForward) {
+			return renderMode("tumble_forward", tumbleForward.spriteAngleOffset() + " " + plain(tumbleForward.spin()));
 		}
 		return Component.literal(registryKey(CreateBuiltInRegistries.POTATO_PROJECTILE_RENDER_MODE, mode.codec()));
 	}
