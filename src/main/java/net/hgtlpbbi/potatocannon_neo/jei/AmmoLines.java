@@ -42,6 +42,12 @@ public final class AmmoLines {
 		List<FormattedText> lines = new ArrayList<>(28);
 
 		lines.add(line("items", joinItems(recipe.items())));
+		ResourceLocation replaceTo = ProjectileTypeData.replaceToFor(primary);
+		if (replaceTo != null) {
+			lines.add(line("replace_to", describeEntityType(replaceTo)));
+		} else if (!compact) {
+			lines.add(line("replace_to", "-"));
+		}
 		lines.add(line("count", Integer.toString(ProjectileTypeData.countFor(primary))));
 		lines.add(line("damage", Integer.toString(type.damage())));
 		lines.add(line("reload_ticks", Integer.toString(type.reloadTicks())));
@@ -161,6 +167,14 @@ public final class AmmoLines {
 	private static String describeDamageType(ResourceLocation id) {
 		ResourceLocation resolved = id != null ? id : Config.defaultDamageType;
 		return resolved == null ? "-" : resolved.toString();
+	}
+
+	private static String describeEntityType(ResourceLocation id) {
+		if (id == null) {
+			return "-";
+		}
+		net.minecraft.world.entity.EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(id);
+		return type == null ? id.toString() : type.getDescription().getString();
 	}
 
 	private static FormattedText describeRenderMode(PotatoProjectileRenderMode mode) {

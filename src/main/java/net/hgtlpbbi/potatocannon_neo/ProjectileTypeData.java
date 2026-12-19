@@ -9,8 +9,12 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
 
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
@@ -81,7 +85,7 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
         Boolean explosionFire, Boolean explosionBreaksBlocks, Boolean explosionDamagesShooter,
         Double drill, Boolean drillDrops, Integer drillMaxBlocks, Boolean arc, Integer arcIntervalTicks,
         Double arcChance, Double arcDamageMultiplier, Integer arcMaxTargets, Double arcRange,
-        ResourceLocation arcDamageType, Integer count) {
+        ResourceLocation arcDamageType, Integer count, ResourceLocation replaceTo, CompoundTag replaceToNbt) {
 
         /** 所有自定义字段都缺省时返回 true，这样的文件不需要建表。 */
         boolean isEmpty() {
@@ -92,7 +96,7 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
                 && explosionDamagesShooter == null && drill == null && drillDrops == null
                 && drillMaxBlocks == null && arc == null && arcIntervalTicks == null && arcChance == null
                 && arcDamageMultiplier == null && arcMaxTargets == null && arcRange == null
-                && arcDamageType == null && count == null;
+                && arcDamageType == null && count == null && replaceTo == null && replaceToNbt == null;
         }
     }
 
@@ -124,6 +128,7 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
         int withDrill = 0;
         int withArc = 0;
         int withCount = 0;
+        int withReplaceTo = 0;
 
         for (Map.Entry<ResourceLocation, JsonElement> entry : files.entrySet()) {
             if (!entry.getValue().isJsonObject()) {
@@ -132,6 +137,13 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
             }
             JsonObject object = entry.getValue().getAsJsonObject();
 
+            ResourceLocation replaceTo = readReplaceTo(object, entry.getKey());
+            CompoundTag replaceToNbt = readReplaceToNbt(object, entry.getKey());
+            if (replaceTo == null && replaceToNbt != null) {
+                Potatocannon_neo.LOGGER.warn(
+                    "[potatocannon_neo] {} 的 replace_to_nbt 在没有 replace_to 时无效，已忽略", entry.getKey());
+                replaceToNbt = null;
+            }
             Entry value = new Entry(
                 readSpread(object, entry.getKey()),
                 readDamageType(object, entry.getKey()),
@@ -156,7 +168,9 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
                 readArcMaxTargets(object, entry.getKey()),
                 readArcRange(object, entry.getKey()),
                 readArcDamageType(object, entry.getKey()),
-                readCount(object, entry.getKey()));
+                readCount(object, entry.getKey()),
+                replaceTo,
+                replaceToNbt);
             if (value.isEmpty()) {
                 // 自定义字段一个都没写，不是错误，也不需要建表
                 continue;
@@ -196,6 +210,9 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
             if (value.count() != null) {
                 withCount++;
             }
+            if (value.replaceTo() != null || value.replaceToNbt() != null) {
+                withReplaceTo++;
+            }
 
             for (ResourceLocation item : readItems(object, entry.getKey())) {
                 Entry previous = parsed.put(item, value);
@@ -218,9 +235,9 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
             Potatocannon_neo.LOGGER.info("[potatocannon_neo] lifetime 明细：{}", String.join("，", details));
         }
         Potatocannon_neo.LOGGER.info(
-            "[potatocannon_neo] 弹种数据已加载：{} 个物品（spread {} 项，damage_type {} 项，pierce {} 项，burst {} 项，burst_interval {} 项，lifetime {} 项，explosion {} 项，drill {} 项，arc {} 项，count {} 项），兜底散布 {} 度",
+            "[potatocannon_neo] 弹种数据已加载：{} 个物品（spread {} 项，damage_type {} 项，pierce {} 项，burst {} 项，burst_interval {} 项，lifetime {} 项，explosion {} 项，drill {} 项，arc {} 项，count {} 项，replace_to {} 项），兜底散布 {} 度",
             byItem.size(), withSpread, withDamageType, withPierce, withBurst, withBurstInterval,
-            withLifetime, withExplosion, withDrill, withArc, withCount, fallbackDegrees);
+            withLifetime, withExplosion, withDrill, withArc, withCount, withReplaceTo, fallbackDegrees);
     }
 
     /** 读取 {@code spread}：缺字段返回 null，超出 0~80 度钳位。 */
@@ -280,6 +297,47 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
             return 0;
         }
         return raw;
+    }
+
+    /** 读取 {@code replace_to}：缺字段返回 null，非法 id 告警后返回 null。 */
+    private static ResourceLocation readReplaceTo(JsonObject object, ResourceLocation source) {
+        JsonElement element = object.get("replace_to");
+        if (element == null || !element.isJsonPrimitive()) {
+            return null;
+        }
+        String text = element.getAsString();
+        ResourceLocation id = parseId(text);
+        if (id == null) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 replace_to={} 不是合法的实体类型 id，已忽略",
+                source, text);
+            return null;
+        }
+        return id;
+    }
+
+    /** 读取 {@code replace_to_nbt}：缺字段返回 null；不是 JSON 对象或转换失败时告警并忽略。 */
+    private static CompoundTag readReplaceToNbt(JsonObject object, ResourceLocation source) {
+        JsonElement element = object.get("replace_to_nbt");
+        if (element == null) {
+            return null;
+        }
+        if (!element.isJsonObject()) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 replace_to_nbt 不是 JSON 对象，已忽略", source);
+            return null;
+        }
+        try {
+            Tag converted = JsonOps.INSTANCE.convertTo(NbtOps.INSTANCE, element);
+            if (converted instanceof CompoundTag tag) {
+                return tag;
+            }
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 replace_to_nbt 无法转换为 NBT 对象，已忽略",
+                source);
+            return null;
+        } catch (RuntimeException exception) {
+            Potatocannon_neo.LOGGER.warn("[potatocannon_neo] {} 的 replace_to_nbt 转换失败：{}", source,
+                exception.toString());
+            return null;
+        }
     }
 
     /** 读取 {@code burst}：缺字段返回 null，小于 1 按 1，超过 200 钳位。 */
@@ -911,5 +969,20 @@ public class ProjectileTypeData extends SimpleJsonResourceReloadListener {
             return 1;
         }
         return Math.max(0, entry.count());
+    }
+
+    /** 取这个弹种替换成的实体类型 id；没配则返回 null。 */
+    public static ResourceLocation replaceToFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        return entry == null ? null : entry.replaceTo();
+    }
+
+    /** 取替换实体的附加 NBT（副本）；没配则返回 null。 */
+    public static CompoundTag replaceToNbtFor(ItemStack stack) {
+        Entry entry = entryFor(stack);
+        if (entry == null || entry.replaceToNbt() == null) {
+            return null;
+        }
+        return entry.replaceToNbt().copy();
     }
 }

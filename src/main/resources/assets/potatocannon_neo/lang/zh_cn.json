@@ -54,5 +54,6 @@
   "jei.potatocannon_neo.line.arc_max_targets": "电弧最大目标数: %s",
   "jei.potatocannon_neo.line.arc_range": "电弧范围: %s",
   "jei.potatocannon_neo.line.arc_damage_type": "电弧伤害类型: %s",
-  "jei.potatocannon_neo.line.count": "消耗量: %s"
+  "jei.potatocannon_neo.line.count": "消耗量: %s",
+  "jei.potatocannon_neo.line.replace_to": "替换实体: %s"
 }

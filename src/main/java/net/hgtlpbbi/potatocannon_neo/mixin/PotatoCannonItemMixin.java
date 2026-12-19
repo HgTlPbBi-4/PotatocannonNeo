@@ -12,16 +12,22 @@ import com.simibubi.create.content.equipment.potatoCannon.PotatoProjectileEntity
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import net.hgtlpbbi.potatocannon_neo.BurstContext;
 import net.hgtlpbbi.potatocannon_neo.Config;
+import net.hgtlpbbi.potatocannon_neo.EntityReplacement;
 import net.hgtlpbbi.potatocannon_neo.Potatocannon_neo;
 import net.hgtlpbbi.potatocannon_neo.ProjectileDropControl;
 import net.hgtlpbbi.potatocannon_neo.ProjectileTypeData;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -84,6 +90,26 @@ public abstract class PotatoCannonItemMixin {
     }
 
     /**
+     * 开火前校验：配置了 {@code replace_to} 但实体无法创建时，取消整次开火
+     * （不消耗弹药、不扣耐久、不设冷却、不播发射音效、不触发连发）。
+     */
+    @Inject(method = METHOD_USE, at = @At("HEAD"), cancellable = true)
+    private void pcn$validateReplacement(Level level, Player player, InteractionHand hand,
+        CallbackInfoReturnable<InteractionResultHolder<ItemStack>> cir) {
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        ItemStack heldStack = player.getItemInHand(hand);
+        PotatoCannonItem.Ammo ammo = PotatoCannonItem.getAmmo(player, heldStack);
+        if (ammo == null || !EntityReplacement.isConfigured(ammo.stack())) {
+            return;
+        }
+        if (!EntityReplacement.canCreate(serverLevel, ammo.stack())) {
+            cir.setReturnValue(InteractionResultHolder.fail(heldStack));
+        }
+    }
+
+    /**
      * 同一次 {@code use()} 里 getGunBarrelVec 被调两次：
      * <ul>
      * <li>第一次 {@code (0.75, -0.15, 1.5)} —— 真正决定生成点，x 为正；</li>
@@ -123,6 +149,26 @@ public abstract class PotatoCannonItemMixin {
     @WrapOperation(method = METHOD_USE, at = @At(value = "INVOKE", target = TARGET_ADD_FRESH_ENTITY))
     private static boolean pcn$spread(Level level, Entity entity, Operation<Boolean> original) {
         if (entity instanceof PotatoProjectileEntity projectile) {
+            ItemStack ammo = projectile.getItem();
+            ResourceLocation replaceTo = ProjectileTypeData.replaceToFor(ammo);
+            if (replaceTo != null) {
+                if (Config.spreadMode != Config.SpreadMode.KEEP) {
+                    applySpread(projectile);
+                }
+                if (Config.debug) {
+                    logSpawn(projectile);
+                    Potatocannon_neo.LOGGER.info("[pcn-debug] spawn-replace entity={}", replaceTo);
+                }
+                boolean added = false;
+                if (level instanceof ServerLevel serverLevel) {
+                    added = EntityReplacement.spawn(serverLevel, ammo, projectile.position(),
+                        projectile.getDeltaMovement(), projectile.getOwner());
+                }
+                if (!BurstContext.replaying() && projectile.getOwner() instanceof ServerPlayer shooter) {
+                    BurstContext.noteVolley(shooter, ammo);
+                }
+                return added;
+            }
             if (Config.spreadMode != Config.SpreadMode.KEEP) {
                 applySpread(projectile);
             }
